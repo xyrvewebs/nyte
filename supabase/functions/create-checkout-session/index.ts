@@ -1,6 +1,6 @@
 import { getStripeClient, getPriceId, type Tier, type BillingInterval } from "../_shared/stripe.ts";
 import { getSupabaseAdmin, getSupabaseForRequest } from "../_shared/supabaseAdmin.ts";
-import { corsHeaders } from "../_shared/cors.ts";
+import { internalCorsHeaders } from "../_shared/cors.ts";
 
 const stripe = getStripeClient();
 const TIERS = ["silver", "gold", "platinum", "diamond"];
@@ -8,10 +8,10 @@ const INTERVALS = ["monthly", "annual"];
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+    return new Response("ok", { headers: internalCorsHeaders });
   }
   if (req.method !== "POST") {
-    return new Response("Method not allowed", { status: 405, headers: corsHeaders });
+    return new Response("Method not allowed", { status: 405, headers: internalCorsHeaders });
   }
 
   try {
@@ -62,7 +62,7 @@ Deno.serve(async (req) => {
     });
 
     return new Response(JSON.stringify({ url: session.url }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      headers: { ...internalCorsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {
     console.error("create-checkout-session error:", err);
@@ -73,6 +73,6 @@ Deno.serve(async (req) => {
 function jsonError(message: string, status: number) {
   return new Response(JSON.stringify({ error: message }), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: { ...internalCorsHeaders, "Content-Type": "application/json" },
   });
 }

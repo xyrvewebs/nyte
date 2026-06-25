@@ -1,14 +1,14 @@
 import { getSupabaseAdmin, getSupabaseForRequest } from "../_shared/supabaseAdmin.ts";
-import { corsHeaders } from "../_shared/cors.ts";
+import { internalCorsHeaders } from "../_shared/cors.ts";
 
 const TIERS = ["silver", "gold", "platinum", "diamond"];
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+    return new Response("ok", { headers: internalCorsHeaders });
   }
   if (req.method !== "POST") {
-    return new Response("Method not allowed", { status: 405, headers: corsHeaders });
+    return new Response("Method not allowed", { status: 405, headers: internalCorsHeaders });
   }
 
   try {
@@ -67,7 +67,7 @@ Deno.serve(async (req) => {
     const webAppUrl = Deno.env.get("WEB_APP_URL") ?? "http://localhost:3000";
 
     return new Response(JSON.stringify({ id: gift.id, url: `${webAppUrl}/g/${gift.id}` }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      headers: { ...internalCorsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {
     console.error("create-gift error:", err);
@@ -78,6 +78,6 @@ Deno.serve(async (req) => {
 function jsonError(message: string, status: number) {
   return new Response(JSON.stringify({ error: message }), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: { ...internalCorsHeaders, "Content-Type": "application/json" },
   });
 }
