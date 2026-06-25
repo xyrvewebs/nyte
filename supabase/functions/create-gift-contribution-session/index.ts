@@ -24,6 +24,20 @@ Deno.serve(async (req) => {
     }
 
     const admin = getSupabaseAdmin();
+
+    // Unauthenticated by design (guest contributions) — rate-limit per
+    // gift_id so this can't be hammered to spam Stripe Checkout Session
+    // creation. Mirrors check_rate_limit usage in app.redeem/accrue_nytecoin.
+    const { data: withinLimit, error: rateLimitErr } = await admin.rpc("check_rate_limit", {
+      p_bucket_key: `gift-contribution-session:${gift_id}`,
+      p_max_events: 20,
+      p_window: "5 minutes",
+    });
+    if (rateLimitErr) throw rateLimitErr;
+    if (!withinLimit) {
+      return jsonError("Too many attempts for this gift, try again shortly", 429);
+    }
+
     const { data: gift, error: giftErr } = await admin
       .from("gifts")
       .select("id, occasion, status, balance_currency")
