@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "skills": {
+    "graphify": {
+      "source": "safishamsi/graphify",
+      "sourceType": "github",
+      "skillPath": "graphify/SKILL.md",
+      "computedHash": "3a59f54a8ef595ca91e7bc40f12c4aefd3e0c7f373c5c2678187e969da183eeb"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+node_modules/
+.turbo/
+
+# env
+.env
+.env.local
+.env.*.local
+supabase/functions/.env
+
+# Next.js
+.next/
+apps/web/.next/
+
+# Expo
+.expo/
+apps/mobile/.expo/
+dist/
+
+# Supabase local
+supabase/.branches/
+supabase/.temp/
+
+# misc
+.DS_Store
+*.log
+
+# vendored/installed agent skills and their generated output — not project code
+.agents/
+.claude/skills/
+.claude/settings.local.json
+graphify-out/

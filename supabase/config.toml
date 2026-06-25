@@ -1,0 +1,48 @@
+project_id = "nyte-local"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "app", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 15
+
+[studio]
+enabled = true
+port = 54323
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/**", "exp://127.0.0.1:19000"]
+jwt_expiry = 3600
+enable_signup = true
+
+[auth.sms]
+enable_signup = true
+enable_confirmations = false
+# Local dev: Supabase CLI prints OTP codes to the auth logs / Studio instead of sending real SMS.
+# Swap in a real Twilio provider here only when deploying to a hosted project.
+[auth.sms.test_otp]
+# e.g. "+15555550100" = "123456" can be added here for deterministic local testing
+
+[auth.external.apple]
+enabled = false
+client_id = "env(AUTH_APPLE_CLIENT_ID)"
+secret = "env(AUTH_APPLE_SECRET)"
+
+[auth.external.google]
+enabled = true
+client_id = "env(AUTH_GOOGLE_CLIENT_ID)"
+secret = "env(AUTH_GOOGLE_SECRET)"
+redirect_uri = "http://localhost:54321/auth/v1/callback"
+
+[functions]
+enabled = true
+
+[edge_runtime]
+enabled = true
