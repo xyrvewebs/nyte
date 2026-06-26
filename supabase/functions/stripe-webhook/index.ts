@@ -1,5 +1,6 @@
 import { getStripeClient, getTierForPriceId, getIntervalForPriceId } from "../_shared/stripe.ts";
 import { getSupabaseAdmin } from "../_shared/supabaseAdmin.ts";
+import { notifyRecipient } from "../_shared/notifications.ts";
 
 const stripe = getStripeClient();
 const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
@@ -170,6 +171,46 @@ async function recordGiftContribution(
     p_note: note,
   });
   if (error) throw error;
+
+  // record_contribution flips status to 'funded' once balance hits target.
+  // Activate + notify right here — Postgres functions can't make the
+  // outbound HTTP call to Resend/Twilio themselves (no pg_net), so this
+  // has to happen in the Deno handler, not the SQL function.
+  const { data: gift, error: giftErr } = await supabase
+    .from("gifts")
+    .select("id, status, recipient_name, recipient_contact, occasion, balance, balance_currency")
+    .eq("id", giftId)
+    .single();
+  if (giftErr) throw giftErr;
+
+  if (gift.status === "funded") {
+    // .select() so we can tell whether *this* call actually won the race —
+    // a concurrent check-gift-deadlines sweep could be activating the same
+    // gift at the same instant; only the call that actually flips the row
+    // should send the notification, otherwise the recipient gets emailed/
+    // texted twice.
+    const { data: activated, error: activateErr } = await supabase
+      .from("gifts")
+      .update({ status: "active", activated_at: new Date().toISOString() })
+      .eq("id", giftId)
+      .eq("status", "funded")
+      .select("id")
+      .maybeSingle();
+    if (activateErr) throw activateErr;
+
+    if (activated && gift.recipient_contact) {
+      // A notification failure must not fail the whole webhook — Stripe
+      // would retry indefinitely, and the retry can never re-attempt the
+      // notification anyway since gift.status is no longer 'funded' by
+      // then. notified_at staying null is how this failure stays visible.
+      try {
+        await notifyRecipient(gift as Parameters<typeof notifyRecipient>[0]);
+        await supabase.from("gifts").update({ notified_at: new Date().toISOString() }).eq("id", giftId);
+      } catch (notifyErr) {
+        console.error(`Failed to notify recipient for gift ${giftId}:`, notifyErr);
+      }
+    }
+  }
 }
 
 async function clearTierIfNoActiveSubscription(

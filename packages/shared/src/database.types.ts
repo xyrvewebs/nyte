@@ -200,9 +200,14 @@ export interface Database {
             | "redeemed"
             | "expired"
             | "canceled"
-            | "refunded";
+            | "refunded"
+            | "active"
+            | "declined";
           venue_lock: string | null;
           deadline: string | null;
+          deadline_behavior: "activate_partial" | "require_full";
+          activated_at: string | null;
+          notified_at: string | null;
           message: string | null;
           created_at: string;
           updated_at: string;
@@ -416,11 +421,14 @@ export interface Database {
             | "redeemed"
             | "expired"
             | "canceled"
-            | "refunded";
+            | "refunded"
+            | "active"
+            | "declined";
           deadline: string | null;
           message: string | null;
           created_at: string;
           venue_name: string | null;
+          is_claimed: boolean;
         }[];
       };
       record_contribution: {
@@ -434,6 +442,14 @@ export interface Database {
           p_note: string | null;
         };
         Returns: Database["public"]["Tables"]["contributions"]["Row"];
+      };
+      record_refund: {
+        Args: {
+          p_gift_id: string;
+          p_contribution_id: string;
+          p_processor_ref: string;
+        };
+        Returns: Database["public"]["Tables"]["ledger_entries"]["Row"];
       };
     };
     Enums: Record<string, never>;

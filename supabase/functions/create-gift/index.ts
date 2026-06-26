@@ -2,6 +2,7 @@ import { getSupabaseAdmin, getSupabaseForRequest } from "../_shared/supabaseAdmi
 import { internalCorsHeaders } from "../_shared/cors.ts";
 
 const TIERS = ["silver", "gold", "platinum", "diamond"];
+const DEADLINE_BEHAVIORS = ["activate_partial", "require_full"];
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -21,6 +22,7 @@ Deno.serve(async (req) => {
       target_amount,
       venue_lock,
       deadline,
+      deadline_behavior,
       message,
     } = body;
 
@@ -35,6 +37,9 @@ Deno.serve(async (req) => {
     }
     if (tier !== undefined && !TIERS.includes(tier)) {
       return jsonError("Invalid tier", 400);
+    }
+    if (deadline_behavior !== undefined && !DEADLINE_BEHAVIORS.includes(deadline_behavior)) {
+      return jsonError("Invalid deadline_behavior", 400);
     }
 
     const requestClient = getSupabaseForRequest(req);
@@ -58,6 +63,7 @@ Deno.serve(async (req) => {
         target_amount,
         venue_lock: venue_lock ?? null,
         deadline: deadline ?? null,
+        deadline_behavior: deadline_behavior ?? "require_full",
         message: message ?? null,
       })
       .select("id")

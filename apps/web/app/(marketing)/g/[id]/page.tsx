@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { TierBadge } from "@/components/ui/tier-badge";
 import { GiftProgress } from "./gift-progress";
 import { ContributeForm } from "./contribute-form";
+import { ClaimPanel } from "./claim-panel";
 
 export default async function GiftPage({ params }: { params: { id: string } }) {
   const supabase = await createClient();
@@ -57,6 +58,18 @@ export default async function GiftPage({ params }: { params: { id: string } }) {
           {gift.deadline && (
             <p className="mt-3 text-xs text-nyte-muted">
               Deadline: {new Date(gift.deadline).toLocaleDateString()}
+            </p>
+          )}
+
+          {gift.status === "active" && !gift.is_claimed && (
+            <div className="mt-8">
+              <ClaimPanel giftId={gift.id} />
+            </div>
+          )}
+
+          {gift.status === "declined" && (
+            <p className="mt-8 rounded-xl border border-nyte-border bg-nyte-surface px-4 py-3 text-sm text-nyte-muted">
+              This gift was declined and is waiting for the organizer to choose a new recipient.
             </p>
           )}
 

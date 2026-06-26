@@ -1,4 +1,5 @@
 import type { Database } from "@nyte/shared";
+import { RetargetGiftForm } from "./retarget-gift-form";
 
 type Gift = Database["public"]["Tables"]["gifts"]["Row"];
 
@@ -31,6 +32,11 @@ export function GiftsList({ gifts, currentUserId }: { gifts: Gift[]; currentUser
                   {formatCurrency(gift.target_amount, gift.balance_currency)} funded ·{" "}
                   {new Date(gift.created_at).toLocaleDateString()}
                 </p>
+                {isSent && gift.status === "declined" && (
+                  <div className="mt-1">
+                    <RetargetGiftForm giftId={gift.id} />
+                  </div>
+                )}
               </li>
             );
           })}

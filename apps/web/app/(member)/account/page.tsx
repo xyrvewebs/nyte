@@ -6,6 +6,7 @@ import { BenefitsUnlocked } from "./benefits-unlocked";
 import { PlanPicker } from "./plan-picker";
 import { NytecoinSummary } from "./nytecoin-summary";
 import { GiftsList } from "./gifts-list";
+import { ActiveGifts } from "./active-gifts";
 import { BookingsList } from "./bookings-list";
 
 export default async function AccountPage() {
@@ -79,6 +80,9 @@ export default async function AccountPage() {
 
       <div className="mt-12 grid gap-10 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
+          <ActiveGifts
+            gifts={(gifts ?? []).filter((g) => g.recipient_id === user!.id && g.status === "active")}
+          />
           <PlanPicker subscription={subscription ?? null} />
           <BenefitsUnlocked entitlements={entitlements ?? []} currentTier={currentTier} />
         </div>
