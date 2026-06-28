@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth/roles";
 import { Container } from "@/components/ui/container";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { VendorOnboardingForm } from "./vendor-onboarding-form";
 import { VendorProfileEditor } from "./vendor-profile-editor";
 import { ConnectPayoutsButton } from "./connect-payouts-button";
@@ -43,9 +44,11 @@ export default async function VendorDashboard() {
           <Card>
             <h1 className="font-display text-2xl text-nyte-offwhite">Vendor dashboard</h1>
             <p className="mt-2 text-nyte-muted">
-              You have scan-only staff access. Redemptions, bookings, and settlement history ship
-              in Phase 1+.
+              You have scan-only staff access. Bookings and settlement history ship in Phase 1+.
             </p>
+            <Button href="/vendor/redeem" className="mt-6">
+              Scan to redeem
+            </Button>
           </Card>
         ) : (
           <VendorOnboardingForm />
@@ -69,7 +72,14 @@ export default async function VendorDashboard() {
 
   return (
     <Container className="py-16">
-      <h1 className="font-display text-2xl text-nyte-offwhite">Vendor dashboard</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="font-display text-2xl text-nyte-offwhite">Vendor dashboard</h1>
+        {vendor.kyb_status === "verified" && (
+          <Button href="/vendor/redeem" size="sm">
+            Scan to redeem
+          </Button>
+        )}
+      </div>
 
       {banner?.text && (
         <Card tone={banner.tone} className="mt-6">

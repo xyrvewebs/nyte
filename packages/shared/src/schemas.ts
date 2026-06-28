@@ -136,3 +136,16 @@ export const reviewVendorKybSchema = z.object({
 });
 
 export type ReviewVendorKybInput = z.infer<typeof reviewVendorKybSchema>;
+
+export const previewGiftRedemptionSchema = z.object({
+  token: z.string().min(1),
+});
+
+export type PreviewGiftRedemptionInput = z.infer<typeof previewGiftRedemptionSchema>;
+
+export const redeemGiftSchema = z.object({
+  token: z.string().min(1),
+  bill_amount: z.number().positive(),
+});
+
+export type RedeemGiftInput = z.infer<typeof redeemGiftSchema>;

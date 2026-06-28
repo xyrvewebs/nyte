@@ -485,6 +485,21 @@ export interface Database {
           is_valid: boolean;
         }[];
       };
+      redeem: {
+        Args: {
+          p_gift_id: string;
+          p_token: string;
+          p_vendor_id: string;
+          p_bill_amount: number;
+          p_idempotency_key: string;
+          p_discount_applied?: number;
+        };
+        Returns: Database["public"]["Tables"]["redemptions"]["Row"];
+      };
+      get_active_vendor_offer: {
+        Args: { p_vendor_id: string; p_tier: "silver" | "gold" | "platinum" | "diamond" };
+        Returns: Database["public"]["Tables"]["vendor_offers"]["Row"];
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
