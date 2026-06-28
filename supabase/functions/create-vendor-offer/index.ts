@@ -29,6 +29,15 @@ Deno.serve(async (req) => {
     if (tier_target !== undefined && !TIERS.includes(tier_target)) {
       return jsonError("Invalid tier_target", 400);
     }
+    if (active_from !== undefined && Number.isNaN(Date.parse(active_from))) {
+      return jsonError("Invalid active_from", 400);
+    }
+    if (active_to !== undefined && Number.isNaN(Date.parse(active_to))) {
+      return jsonError("Invalid active_to", 400);
+    }
+    if (active_from && active_to && new Date(active_from) >= new Date(active_to)) {
+      return jsonError("active_from must be before active_to", 400);
+    }
 
     const requestClient = getSupabaseForRequest(req);
     const {

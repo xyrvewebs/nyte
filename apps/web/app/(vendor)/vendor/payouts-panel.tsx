@@ -50,6 +50,7 @@ export function PayoutsPanel({ vendor, payouts }: { vendor: Vendor; payouts: Pay
       if (!res.ok) throw new Error(data.error ?? "Could not save schedule");
       router.refresh();
     } catch (err) {
+      setSchedule(vendor.payout_schedule);
       setError(err instanceof Error ? err.message : "Could not save schedule");
     } finally {
       setSavingSchedule(false);
