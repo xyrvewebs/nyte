@@ -39,11 +39,16 @@ Deno.serve(async (req) => {
       return jsonError("Not authorized", 403);
     }
 
-    const { error: updateErr } = await admin
+    const { data: updated, error: updateErr } = await admin
       .from("vendors")
       .update({ kyb_status: decision })
-      .eq("id", vendor_id);
+      .eq("id", vendor_id)
+      .select("id")
+      .maybeSingle();
     if (updateErr) throw updateErr;
+    if (!updated) {
+      return jsonError("Vendor not found", 404);
+    }
 
     console.log(`Vendor ${vendor_id} ${decision} by admin ${user.id}${note ? `: ${note}` : ""}`);
 

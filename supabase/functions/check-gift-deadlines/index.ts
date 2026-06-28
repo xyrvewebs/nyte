@@ -70,7 +70,16 @@ Deno.serve(async (req) => {
       if (contribErr) throw contribErr;
 
       for (const contribution of contributions ?? []) {
-        const refund = await stripe.refunds.create({ payment_intent: contribution.processor_ref });
+        // Idempotency key keeps a retry safe if record_refund below fails
+        // after Stripe's refund already succeeded (transient DB error) —
+        // without it, the next sweep would call refunds.create again on
+        // an already-refunded charge, Stripe would reject it, and this
+        // gift would be stuck retrying forever instead of ever reaching
+        // 'refunded' status.
+        const refund = await stripe.refunds.create(
+          { payment_intent: contribution.processor_ref },
+          { idempotencyKey: `refund:${contribution.id}` }
+        );
         const { error: refundErr } = await admin.schema("app").rpc("record_refund", {
           p_gift_id: gift.id,
           p_contribution_id: contribution.id,
