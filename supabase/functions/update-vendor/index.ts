@@ -3,6 +3,7 @@ import { internalCorsHeaders } from "../_shared/cors.ts";
 
 const VENDOR_CATEGORIES = ["nightlife", "restaurant", "hotel", "beauty", "transportation", "events"];
 const TIERS = ["silver", "gold", "platinum", "diamond"];
+const PAYOUT_SCHEDULES = ["manual", "daily", "weekly"];
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -13,11 +14,14 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { name, category, tier_eligibility, hours, lat, lng, photo_urls, resubmit } =
+    const { name, category, tier_eligibility, hours, lat, lng, photo_urls, resubmit, payout_schedule } =
       await req.json();
 
     if (category !== undefined && !VENDOR_CATEGORIES.includes(category)) {
       return jsonError("Invalid category", 400);
+    }
+    if (payout_schedule !== undefined && !PAYOUT_SCHEDULES.includes(payout_schedule)) {
+      return jsonError("Invalid payout_schedule", 400);
     }
     if (
       tier_eligibility !== undefined &&
@@ -55,6 +59,7 @@ Deno.serve(async (req) => {
       updates.location = `POINT(${lng} ${lat})`;
     }
     if (photo_urls !== undefined) updates.photo_urls = photo_urls;
+    if (payout_schedule !== undefined) updates.payout_schedule = payout_schedule;
     if (resubmit === true && vendor.kyb_status === "rejected") {
       updates.kyb_status = "pending";
     }

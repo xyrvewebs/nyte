@@ -5,8 +5,10 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { VendorOnboardingForm } from "./vendor-onboarding-form";
 import { VendorProfileEditor } from "./vendor-profile-editor";
-import { ConnectPayoutsButton } from "./connect-payouts-button";
 import { StaffManager } from "./staff-manager";
+import { PayoutsPanel } from "./payouts-panel";
+import { OffersManager } from "./offers-manager";
+import { VendorAnalytics } from "./vendor-analytics";
 
 const KYB_BANNER: Record<string, { tone: "notice" | "default"; text: string }> = {
   pending: {
@@ -57,16 +59,27 @@ export default async function VendorDashboard() {
     );
   }
 
-  const [{ data: staff }, { data: pendingInvites }] = await Promise.all([
-    supabase.from("vendor_staff").select("*").eq("vendor_id", vendor.id),
-    supabase
-      .from("vendor_staff_invites")
-      .select("*")
-      .eq("vendor_id", vendor.id)
-      .is("accepted_at", null)
-      .is("revoked_at", null)
-      .order("created_at", { ascending: false }),
-  ]);
+  const [{ data: staff }, { data: pendingInvites }, { data: payouts }, { data: offers }] =
+    await Promise.all([
+      supabase.from("vendor_staff").select("*").eq("vendor_id", vendor.id),
+      supabase
+        .from("vendor_staff_invites")
+        .select("*")
+        .eq("vendor_id", vendor.id)
+        .is("accepted_at", null)
+        .is("revoked_at", null)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("payouts")
+        .select("*")
+        .eq("vendor_id", vendor.id)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("vendor_offers")
+        .select("*")
+        .eq("vendor_id", vendor.id)
+        .order("created_at", { ascending: false }),
+    ]);
 
   const banner = KYB_BANNER[vendor.kyb_status];
 
@@ -93,19 +106,9 @@ export default async function VendorDashboard() {
         </div>
 
         <div className="space-y-6">
-          <Card>
-            <h2 className="font-display text-lg text-nyte-offwhite">Payouts</h2>
-            <p className="mt-2 text-sm text-nyte-muted">
-              {vendor.stripe_account_id
-                ? "Payout account connected."
-                : "Connect a Stripe Express account to receive payouts."}
-            </p>
-            {!vendor.stripe_account_id && (
-              <div className="mt-4">
-                <ConnectPayoutsButton />
-              </div>
-            )}
-          </Card>
+          <PayoutsPanel vendor={vendor} payouts={payouts ?? []} />
+          <OffersManager offers={offers ?? []} />
+          <VendorAnalytics />
 
           <StaffManager staff={staff ?? []} pendingInvites={pendingInvites ?? []} />
         </div>

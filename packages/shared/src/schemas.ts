@@ -113,6 +113,7 @@ export const updateVendorSchema = z.object({
   lng: z.number().optional(),
   photo_urls: z.array(z.string().url()).optional(),
   resubmit: z.boolean().optional(),
+  payout_schedule: z.enum(["manual", "daily", "weekly"]).optional(),
 });
 
 export type UpdateVendorInput = z.infer<typeof updateVendorSchema>;
@@ -149,3 +150,19 @@ export const redeemGiftSchema = z.object({
 });
 
 export type RedeemGiftInput = z.infer<typeof redeemGiftSchema>;
+
+export const createVendorOfferSchema = z.object({
+  type: z.enum(["pct", "fixed"]),
+  value: z.number().positive(),
+  tier_target: z.enum(TIERS).optional(),
+  active_from: z.string().datetime().optional(),
+  active_to: z.string().datetime().optional(),
+});
+
+export type CreateVendorOfferInput = z.infer<typeof createVendorOfferSchema>;
+
+export const deleteVendorOfferSchema = z.object({
+  offer_id: z.string().uuid(),
+});
+
+export type DeleteVendorOfferInput = z.infer<typeof deleteVendorOfferSchema>;

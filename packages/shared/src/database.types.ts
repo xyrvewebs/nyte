@@ -101,6 +101,7 @@ export interface Database {
           stripe_account_id: string | null;
           currency: string;
           photo_urls: string[];
+          payout_schedule: "manual" | "daily" | "weekly";
           created_at: string;
         };
         Insert: Partial<Database["public"]["Tables"]["vendors"]["Row"]> & { name: string };
@@ -313,6 +314,8 @@ export interface Database {
           drawdown_amount: number;
           idempotency_key: string;
           status: "approved" | "declined" | "reversed";
+          payout_id: string | null;
+          settled_at: string | null;
           created_at: string;
         };
         Insert: Partial<Database["public"]["Tables"]["redemptions"]["Row"]> & {
@@ -499,6 +502,10 @@ export interface Database {
       get_active_vendor_offer: {
         Args: { p_vendor_id: string; p_tier: "silver" | "gold" | "platinum" | "diamond" };
         Returns: Database["public"]["Tables"]["vendor_offers"]["Row"];
+      };
+      create_vendor_payout: {
+        Args: { p_vendor_id: string };
+        Returns: Database["public"]["Tables"]["payouts"]["Row"] | null;
       };
     };
     Enums: Record<string, never>;
