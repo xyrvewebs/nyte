@@ -1,14 +1,15 @@
 import { getStripeClient } from "../_shared/stripe.ts";
-import { getSupabaseAdmin } from "../_shared/supabaseAdmin.ts";
+import { getSupabaseAdmin, getSupabaseForRequest } from "../_shared/supabaseAdmin.ts";
 import { internalCorsHeaders } from "../_shared/cors.ts";
 
 const stripe = getStripeClient();
 
 /**
- * Phase 0 stub: creates a test-mode Stripe Express connected account for a
- * vendor row and stores the account id. Not exposed in any UI — call
- * manually (e.g. via curl or an admin script) to stand up the Connect
- * sandbox shape. Escrow/payout logic is built in Phase 1/2.
+ * Creates a test-mode Stripe Express connected account for the caller's
+ * own vendor row and stores the account id. Always operates on "my
+ * vendor" (resolved from owner_id = auth.uid()), never a client-supplied
+ * vendor_id — there is no parameter to spoof. Escrow/payout settlement
+ * logic itself ships in a later phase; this only stands up the account.
  */
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -19,18 +20,24 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { vendor_id } = await req.json();
-    if (!vendor_id) {
-      return jsonError("vendor_id is required", 400);
+    const requestClient = getSupabaseForRequest(req);
+    const {
+      data: { user },
+      error: userErr,
+    } = await requestClient.auth.getUser();
+    if (userErr || !user) {
+      return jsonError("Not authenticated", 401);
     }
 
     const admin = getSupabaseAdmin();
     const { data: vendor, error: vendorErr } = await admin
       .from("vendors")
       .select("id, name, currency, stripe_account_id")
-      .eq("id", vendor_id)
+      .eq("owner_id", user.id)
       .single();
-    if (vendorErr) throw vendorErr;
+    if (vendorErr || !vendor) {
+      return jsonError("No vendor profile found", 404);
+    }
     if (vendor.stripe_account_id) {
       return new Response(
         JSON.stringify({ account_id: vendor.stripe_account_id, already_existed: true }),
@@ -52,7 +59,7 @@ Deno.serve(async (req) => {
     const { error: updateErr } = await admin
       .from("vendors")
       .update({ stripe_account_id: account.id, payout_method: "stripe_connect" })
-      .eq("id", vendor_id);
+      .eq("id", vendor.id);
     if (updateErr) throw updateErr;
 
     return new Response(JSON.stringify({ account_id: account.id, already_existed: false }), {

@@ -107,3 +107,13 @@ export const VENDOR_LEAD_STATUSES = [
   "onboarded",
 ] as const;
 export type VendorLeadStatus = (typeof VENDOR_LEAD_STATUSES)[number];
+
+export const VENDOR_CATEGORIES = [
+  "nightlife",
+  "restaurant",
+  "hotel",
+  "beauty",
+  "transportation",
+  "events",
+] as const;
+export type VendorCategory = (typeof VENDOR_CATEGORIES)[number];

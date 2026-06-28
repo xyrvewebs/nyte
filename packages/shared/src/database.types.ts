@@ -100,6 +100,7 @@ export interface Database {
           payout_method: string | null;
           stripe_account_id: string | null;
           currency: string;
+          photo_urls: string[];
           created_at: string;
         };
         Insert: Partial<Database["public"]["Tables"]["vendors"]["Row"]> & { name: string };
@@ -119,6 +120,29 @@ export interface Database {
           user_id: string;
         };
         Update: Partial<Database["public"]["Tables"]["vendor_staff"]["Row"]>;
+        Relationships: [];
+      };
+      vendor_staff_invites: {
+        Row: {
+          id: string;
+          vendor_id: string;
+          phone: string;
+          role: "scan_only";
+          token: string;
+          invited_by: string;
+          expires_at: string;
+          accepted_at: string | null;
+          revoked_at: string | null;
+          created_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["vendor_staff_invites"]["Row"]> & {
+          vendor_id: string;
+          phone: string;
+          token: string;
+          invited_by: string;
+          expires_at: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["vendor_staff_invites"]["Row"]>;
         Relationships: [];
       };
       vendor_offers: {
@@ -450,6 +474,16 @@ export interface Database {
           p_processor_ref: string;
         };
         Returns: Database["public"]["Tables"]["ledger_entries"]["Row"];
+      };
+      get_public_staff_invite: {
+        Args: { p_token: string };
+        Returns: {
+          vendor_name: string;
+          role: "scan_only";
+          phone_last4: string;
+          expires_at: string;
+          is_valid: boolean;
+        }[];
       };
     };
     Enums: Record<string, never>;

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { TIERS, BILLING_INTERVALS } from "./types";
+import { TIERS, BILLING_INTERVALS, VENDOR_CATEGORIES } from "./types";
 
 export const phoneSchema = z
   .string()
@@ -84,3 +84,55 @@ export const mintRedemptionTokenSchema = z.object({
 });
 
 export type MintRedemptionTokenInput = z.infer<typeof mintRedemptionTokenSchema>;
+
+const hoursDaySchema = z.object({
+  open: z.string().optional(),
+  close: z.string().optional(),
+  closed: z.boolean().optional(),
+});
+
+export const hoursSchema = z.record(z.string(), hoursDaySchema);
+
+export const createVendorSchema = z.object({
+  name: z.string().min(1),
+  category: z.enum(VENDOR_CATEGORIES),
+  tier_eligibility: z.array(z.enum(TIERS)),
+  hours: hoursSchema.optional(),
+  lat: z.number().optional(),
+  lng: z.number().optional(),
+});
+
+export type CreateVendorInput = z.infer<typeof createVendorSchema>;
+
+export const updateVendorSchema = z.object({
+  name: z.string().min(1).optional(),
+  category: z.enum(VENDOR_CATEGORIES).optional(),
+  tier_eligibility: z.array(z.enum(TIERS)).optional(),
+  hours: hoursSchema.optional(),
+  lat: z.number().optional(),
+  lng: z.number().optional(),
+  photo_urls: z.array(z.string().url()).optional(),
+  resubmit: z.boolean().optional(),
+});
+
+export type UpdateVendorInput = z.infer<typeof updateVendorSchema>;
+
+export const inviteVendorStaffSchema = z.object({
+  phone: phoneSchema,
+});
+
+export type InviteVendorStaffInput = z.infer<typeof inviteVendorStaffSchema>;
+
+export const acceptVendorStaffInviteSchema = z.object({
+  token: z.string().min(1),
+});
+
+export type AcceptVendorStaffInviteInput = z.infer<typeof acceptVendorStaffInviteSchema>;
+
+export const reviewVendorKybSchema = z.object({
+  vendor_id: z.string().uuid(),
+  decision: z.enum(["verified", "rejected"]),
+  note: z.string().optional(),
+});
+
+export type ReviewVendorKybInput = z.infer<typeof reviewVendorKybSchema>;

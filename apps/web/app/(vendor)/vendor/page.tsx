@@ -1,10 +1,105 @@
-export default function VendorDashboard() {
+import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/auth/roles";
+import { Container } from "@/components/ui/container";
+import { Card } from "@/components/ui/card";
+import { VendorOnboardingForm } from "./vendor-onboarding-form";
+import { VendorProfileEditor } from "./vendor-profile-editor";
+import { ConnectPayoutsButton } from "./connect-payouts-button";
+import { StaffManager } from "./staff-manager";
+
+const KYB_BANNER: Record<string, { tone: "notice" | "default"; text: string }> = {
+  pending: {
+    tone: "notice",
+    text: "Your venue is under review. We'll let you know once it's approved.",
+  },
+  rejected: {
+    tone: "default",
+    text: "Your venue profile was not approved. Update your details and resubmit below.",
+  },
+  verified: { tone: "default", text: "" },
+  none: { tone: "default", text: "" },
+};
+
+export default async function VendorDashboard() {
+  const user = await getSessionUser();
+  const supabase = await createClient();
+
+  const { data: vendor } = await supabase
+    .from("vendors")
+    .select("*")
+    .eq("owner_id", user!.id)
+    .maybeSingle();
+
+  if (!vendor) {
+    const { data: staffRow } = await supabase
+      .from("vendor_staff")
+      .select("vendor_id, vendors(name)")
+      .eq("user_id", user!.id)
+      .maybeSingle();
+
+    return (
+      <Container className="py-16">
+        {staffRow ? (
+          <Card>
+            <h1 className="font-display text-2xl text-nyte-offwhite">Vendor dashboard</h1>
+            <p className="mt-2 text-nyte-muted">
+              You have scan-only staff access. Redemptions, bookings, and settlement history ship
+              in Phase 1+.
+            </p>
+          </Card>
+        ) : (
+          <VendorOnboardingForm />
+        )}
+      </Container>
+    );
+  }
+
+  const [{ data: staff }, { data: pendingInvites }] = await Promise.all([
+    supabase.from("vendor_staff").select("*").eq("vendor_id", vendor.id),
+    supabase
+      .from("vendor_staff_invites")
+      .select("*")
+      .eq("vendor_id", vendor.id)
+      .is("accepted_at", null)
+      .is("revoked_at", null)
+      .order("created_at", { ascending: false }),
+  ]);
+
+  const banner = KYB_BANNER[vendor.kyb_status];
+
   return (
-    <div className="mx-auto max-w-xl px-6 py-16">
-      <h1 className="text-2xl font-semibold">Vendor dashboard</h1>
-      <p className="mt-2 text-gray-600">
-        Placeholder — redemptions, bookings, settlement history, and payouts ship in Phase 1+.
-      </p>
-    </div>
+    <Container className="py-16">
+      <h1 className="font-display text-2xl text-nyte-offwhite">Vendor dashboard</h1>
+
+      {banner?.text && (
+        <Card tone={banner.tone} className="mt-6">
+          <p className="text-sm text-nyte-offwhite">{banner.text}</p>
+        </Card>
+      )}
+
+      <div className="mt-8 grid gap-8 lg:grid-cols-3">
+        <div className="space-y-6 lg:col-span-2">
+          <VendorProfileEditor vendor={vendor} />
+        </div>
+
+        <div className="space-y-6">
+          <Card>
+            <h2 className="font-display text-lg text-nyte-offwhite">Payouts</h2>
+            <p className="mt-2 text-sm text-nyte-muted">
+              {vendor.stripe_account_id
+                ? "Payout account connected."
+                : "Connect a Stripe Express account to receive payouts."}
+            </p>
+            {!vendor.stripe_account_id && (
+              <div className="mt-4">
+                <ConnectPayoutsButton />
+              </div>
+            )}
+          </Card>
+
+          <StaffManager staff={staff ?? []} pendingInvites={pendingInvites ?? []} />
+        </div>
+      </div>
+    </Container>
   );
 }
