@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
 
     const { data: gift, error: giftErr } = await admin
       .from("gifts")
-      .select("tier")
+      .select("tier, recipient_id")
       .eq("id", redemptionToken.gift_id)
       .single();
     if (giftErr || !gift) {
@@ -93,6 +93,23 @@ Deno.serve(async (req) => {
     });
     if (redeemErr) {
       return jsonError(redeemErr.message, 400, errorCode(redeemErr.message));
+    }
+
+    // A redemption must never fail because the recipient isn't a paying
+    // member — NYTECoin is a bonus on top, not a gate. Skip silently if
+    // there's no claimed recipient or no active tier to look up a
+    // multiplier for.
+    if (gift.recipient_id) {
+      // supabase-js never rejects on an RPC error, it resolves with
+      // { error } — check it explicitly rather than try/catch.
+      const { error: accrueErr } = await admin.schema("app").rpc("accrue_nytecoin", {
+        p_user_id: gift.recipient_id,
+        p_base_amount: redemption.drawdown_amount,
+        p_source_ref: `redemption:${redemption.id}`,
+      });
+      if (accrueErr && !accrueErr.message.includes("No NYTECoin multiplier found")) {
+        console.error("redeem-gift: accrue_nytecoin failed:", accrueErr);
+      }
     }
 
     const effectiveBill = Math.max(bill_amount - discountApplied, 0);

@@ -205,6 +205,24 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["nytecoin_ledger"]["Row"]>;
         Relationships: [];
       };
+      nytecoin_catalog_items: {
+        Row: {
+          id: string;
+          category: string;
+          name: string;
+          description: string | null;
+          cost_coins: number;
+          active: boolean;
+          created_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["nytecoin_catalog_items"]["Row"]> & {
+          category: string;
+          name: string;
+          cost_coins: number;
+        };
+        Update: Partial<Database["public"]["Tables"]["nytecoin_catalog_items"]["Row"]>;
+        Relationships: [];
+      };
       gifts: {
         Row: {
           id: string;
@@ -338,6 +356,7 @@ export interface Database {
           status: "requested" | "confirmed" | "completed" | "canceled" | "no_show";
           partner_ref: string | null;
           nytecoin_earned: number;
+          final_amount: number | null;
           created_at: string;
         };
         Insert: Partial<Database["public"]["Tables"]["bookings"]["Row"]> & {
@@ -506,6 +525,24 @@ export interface Database {
       create_vendor_payout: {
         Args: { p_vendor_id: string };
         Returns: Database["public"]["Tables"]["payouts"]["Row"] | null;
+      };
+      accrue_nytecoin: {
+        Args: { p_user_id: string; p_base_amount: number; p_source_ref: string };
+        Returns: Database["public"]["Tables"]["nytecoin_ledger"]["Row"];
+      };
+      list_public_vendors: {
+        Args: { p_category: string };
+        Returns: {
+          id: string;
+          name: string;
+          category: string | null;
+          hours: Json | null;
+          photo_urls: string[];
+        }[];
+      };
+      redeem_nytecoin: {
+        Args: { p_user_id: string; p_catalog_item_id: string; p_idempotency_key: string };
+        Returns: Database["public"]["Tables"]["nytecoin_ledger"]["Row"];
       };
     };
     Enums: Record<string, never>;

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { TIERS, BILLING_INTERVALS, VENDOR_CATEGORIES } from "./types";
+import { TIERS, BILLING_INTERVALS, VENDOR_CATEGORIES, BOOKING_TYPES } from "./types";
 
 export const phoneSchema = z
   .string()
@@ -166,3 +166,32 @@ export const deleteVendorOfferSchema = z.object({
 });
 
 export type DeleteVendorOfferInput = z.infer<typeof deleteVendorOfferSchema>;
+
+export const createConciergeRequestSchema = z.object({
+  category: z.string().min(1),
+  details: z.string().optional(),
+});
+
+export type CreateConciergeRequestInput = z.infer<typeof createConciergeRequestSchema>;
+
+export const createBookingSchema = z.object({
+  vendor_id: z.string().uuid().optional(),
+  type: z.enum(BOOKING_TYPES),
+  scheduled_for: z.string().datetime(),
+});
+
+export type CreateBookingInput = z.infer<typeof createBookingSchema>;
+
+export const completeBookingSchema = z.object({
+  booking_id: z.string().uuid(),
+  final_amount: z.number().positive(),
+});
+
+export type CompleteBookingInput = z.infer<typeof completeBookingSchema>;
+
+export const redeemNytecoinSchema = z.object({
+  catalog_item_id: z.string().uuid(),
+  idempotency_key: z.string().uuid(),
+});
+
+export type RedeemNytecoinInput = z.infer<typeof redeemNytecoinSchema>;

@@ -117,3 +117,17 @@ export const VENDOR_CATEGORIES = [
   "events",
 ] as const;
 export type VendorCategory = (typeof VENDOR_CATEGORIES)[number];
+
+export const BOOKING_TYPES = ["restaurant", "transport", "beauty", "event"] as const;
+export type BookingType = (typeof BOOKING_TYPES)[number];
+
+export const NYTECOIN_CATALOG_CATEGORIES = [
+  "drinks",
+  "restaurants",
+  "hotels",
+  "rideshare",
+  "tickets",
+  "flights",
+  "cruises",
+] as const;
+export type NytecoinCatalogCategory = (typeof NYTECOIN_CATALOG_CATEGORIES)[number];

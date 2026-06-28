@@ -9,6 +9,7 @@ import { StaffManager } from "./staff-manager";
 import { PayoutsPanel } from "./payouts-panel";
 import { OffersManager } from "./offers-manager";
 import { VendorAnalytics } from "./vendor-analytics";
+import { UpcomingBookings } from "./upcoming-bookings";
 
 const KYB_BANNER: Record<string, { tone: "notice" | "default"; text: string }> = {
   pending: {
@@ -36,22 +37,32 @@ export default async function VendorDashboard() {
   if (!vendor) {
     const { data: staffRow } = await supabase
       .from("vendor_staff")
-      .select("vendor_id, vendors(name)")
+      .select("vendor_id")
       .eq("user_id", user!.id)
       .maybeSingle();
+
+    const { data: staffBookings } = staffRow
+      ? await supabase
+          .from("bookings")
+          .select("*")
+          .eq("vendor_id", staffRow.vendor_id)
+          .in("status", ["requested", "confirmed"])
+          .order("scheduled_for", { ascending: true })
+      : { data: [] };
 
     return (
       <Container className="py-16">
         {staffRow ? (
-          <Card>
-            <h1 className="font-display text-2xl text-nyte-offwhite">Vendor dashboard</h1>
-            <p className="mt-2 text-nyte-muted">
-              You have scan-only staff access. Bookings and settlement history ship in Phase 1+.
-            </p>
-            <Button href="/vendor/redeem" className="mt-6">
-              Scan to redeem
-            </Button>
-          </Card>
+          <div className="space-y-6">
+            <Card>
+              <h1 className="font-display text-2xl text-nyte-offwhite">Vendor dashboard</h1>
+              <p className="mt-2 text-nyte-muted">You have scan-only staff access.</p>
+              <Button href="/vendor/redeem" className="mt-6">
+                Scan to redeem
+              </Button>
+            </Card>
+            <UpcomingBookings bookings={staffBookings ?? []} />
+          </div>
         ) : (
           <VendorOnboardingForm />
         )}
@@ -59,7 +70,7 @@ export default async function VendorDashboard() {
     );
   }
 
-  const [{ data: staff }, { data: pendingInvites }, { data: payouts }, { data: offers }] =
+  const [{ data: staff }, { data: pendingInvites }, { data: payouts }, { data: offers }, { data: upcomingBookings }] =
     await Promise.all([
       supabase.from("vendor_staff").select("*").eq("vendor_id", vendor.id),
       supabase
@@ -79,6 +90,12 @@ export default async function VendorDashboard() {
         .select("*")
         .eq("vendor_id", vendor.id)
         .order("created_at", { ascending: false }),
+      supabase
+        .from("bookings")
+        .select("*")
+        .eq("vendor_id", vendor.id)
+        .in("status", ["requested", "confirmed"])
+        .order("scheduled_for", { ascending: true }),
     ]);
 
   const banner = KYB_BANNER[vendor.kyb_status];
@@ -106,6 +123,7 @@ export default async function VendorDashboard() {
         </div>
 
         <div className="space-y-6">
+          <UpcomingBookings bookings={upcomingBookings ?? []} />
           <PayoutsPanel vendor={vendor} payouts={payouts ?? []} />
           <OffersManager offers={offers ?? []} />
           <VendorAnalytics />

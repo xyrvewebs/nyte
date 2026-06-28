@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth/roles";
 import { Container } from "@/components/ui/container";
+import { Button } from "@/components/ui/button";
 import { AccountHero } from "./account-hero";
 import { BenefitsUnlocked } from "./benefits-unlocked";
 import { PlanPicker } from "./plan-picker";
@@ -65,10 +66,28 @@ export default async function AccountPage() {
 
   return (
     <Container className="py-16">
-      <h1 className="font-display text-3xl text-nyte-offwhite">
-        {profile?.display_name ? `Welcome back, ${profile.display_name}` : "Welcome back"}
-      </h1>
-      {profile?.city && <p className="mt-1 text-sm text-nyte-muted">{profile.city}</p>}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-3xl text-nyte-offwhite">
+            {profile?.display_name ? `Welcome back, ${profile.display_name}` : "Welcome back"}
+          </h1>
+          {profile?.city && <p className="mt-1 text-sm text-nyte-muted">{profile.city}</p>}
+        </div>
+
+        {currentTier && (
+          <div className="flex flex-wrap gap-3">
+            <Button href="/account/book" variant="ghost" size="sm">
+              Book a table
+            </Button>
+            <Button href="/account/concierge" variant="ghost" size="sm">
+              Concierge
+            </Button>
+            <Button href="/account/rewards" variant="ghost" size="sm">
+              Redeem NYTECoin
+            </Button>
+          </div>
+        )}
+      </div>
 
       <div className="mt-8">
         <AccountHero
