@@ -102,6 +102,7 @@ export interface Database {
           currency: string;
           photo_urls: string[];
           payout_schedule: "manual" | "daily" | "weekly";
+          suspended_at: string | null;
           created_at: string;
         };
         Insert: Partial<Database["public"]["Tables"]["vendors"]["Row"]> & { name: string };
@@ -182,6 +183,21 @@ export interface Database {
           contact_email: string;
         };
         Update: Partial<Database["public"]["Tables"]["vendor_leads"]["Row"]>;
+        Relationships: [];
+      };
+      regions: {
+        Row: {
+          id: string;
+          name: string;
+          slug: string;
+          active: boolean;
+          created_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["regions"]["Row"]> & {
+          name: string;
+          slug: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["regions"]["Row"]>;
         Relationships: [];
       };
       nytecoin_ledger: {

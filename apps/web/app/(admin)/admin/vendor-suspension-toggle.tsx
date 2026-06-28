@@ -1,0 +1,54 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import type { Database } from "@nyte/shared";
+import { Button } from "@/components/ui/button";
+
+type Vendor = Database["public"]["Tables"]["vendors"]["Row"];
+
+export function VendorSuspensionToggle({ vendor }: { vendor: Vendor }) {
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const suspended = vendor.suspended_at !== null;
+
+  async function toggle() {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/vendor-suspension", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ vendor_id: vendor.id, suspended: !suspended }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Could not update suspension");
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update suspension");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <li className="flex items-center justify-between rounded-xl border border-nyte-border p-4">
+      <div>
+        <p className="text-sm font-medium text-nyte-offwhite">{vendor.name}</p>
+        <p className="text-xs capitalize text-nyte-muted">
+          {vendor.category} · {suspended ? "Suspended" : "Active"}
+        </p>
+        {error && <p className="mt-1 text-xs text-red-400">{error}</p>}
+      </div>
+      <Button
+        size="sm"
+        variant={suspended ? "primary" : "ghost"}
+        disabled={loading}
+        onClick={toggle}
+      >
+        {loading ? "..." : suspended ? "Reinstate" : "Suspend"}
+      </Button>
+    </li>
+  );
+}

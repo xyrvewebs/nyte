@@ -195,3 +195,57 @@ export const redeemNytecoinSchema = z.object({
 });
 
 export type RedeemNytecoinInput = z.infer<typeof redeemNytecoinSchema>;
+
+export const setVendorSuspensionSchema = z.object({
+  vendor_id: z.string().uuid(),
+  suspended: z.boolean(),
+});
+
+export type SetVendorSuspensionInput = z.infer<typeof setVendorSuspensionSchema>;
+
+export const adminCancelSubscriptionSchema = z.object({
+  user_id: z.string().uuid(),
+});
+
+export type AdminCancelSubscriptionInput = z.infer<typeof adminCancelSubscriptionSchema>;
+
+export const resolveDisputeSchema = z.object({
+  dispute_id: z.string().uuid(),
+  status: z.enum(["investigating", "resolved", "rejected"]),
+  resolution_note: z.string().optional(),
+});
+
+export type ResolveDisputeInput = z.infer<typeof resolveDisputeSchema>;
+
+export const adminRefundContributionSchema = z.object({
+  contribution_id: z.string().uuid(),
+});
+
+export type AdminRefundContributionInput = z.infer<typeof adminRefundContributionSchema>;
+
+export const upsertTierEntitlementSchema = z.object({
+  tier: z.enum(TIERS),
+  feature_key: z.string().min(1),
+  value: z.unknown(),
+});
+
+export type UpsertTierEntitlementInput = z.infer<typeof upsertTierEntitlementSchema>;
+
+export const updateVendorLeadStatusSchema = z.object({
+  lead_id: z.string().uuid(),
+  status: z.enum(["new", "contacted", "qualified", "rejected", "onboarded"]),
+});
+
+export type UpdateVendorLeadStatusInput = z.infer<typeof updateVendorLeadStatusSchema>;
+
+export const upsertRegionSchema = z.object({
+  id: z.string().uuid().optional(),
+  name: z.string().min(1),
+  slug: z
+    .string()
+    .min(1)
+    .regex(/^[a-z0-9-]+$/, "slug must be lowercase letters, numbers, and hyphens"),
+  active: z.boolean(),
+});
+
+export type UpsertRegionInput = z.infer<typeof upsertRegionSchema>;

@@ -32,12 +32,13 @@ const restaurantProvider: BookingProvider = {
     // checked again here.
     const { data: vendor, error: vendorErr } = await admin
       .from("vendors")
-      .select("id, category, kyb_status, tier_eligibility")
+      .select("id, category, kyb_status, tier_eligibility, suspended_at")
       .eq("id", vendorId)
       .single();
     if (vendorErr || !vendor) throw new Error("Vendor not found");
     if (vendor.category !== "restaurant") throw new Error("Vendor is not a restaurant");
     if (vendor.kyb_status !== "verified") throw new Error("Vendor is not yet verified");
+    if (vendor.suspended_at) throw new Error("This vendor is currently suspended");
     if (!userTier || !vendor.tier_eligibility.includes(userTier)) {
       throw new Error("This venue isn't available at your membership tier");
     }

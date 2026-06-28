@@ -1,0 +1,45 @@
+import { createClient } from "@/lib/supabase/server";
+import { Container } from "@/components/ui/container";
+import { Card } from "@/components/ui/card";
+import { AdminNav } from "../admin-nav";
+import { RegionForm } from "./region-form";
+
+export default async function AdminRegionsPage() {
+  const supabase = await createClient();
+  const { data: regions } = await supabase
+    .from("regions")
+    .select("*")
+    .order("name", { ascending: true });
+
+  return (
+    <Container size="narrow" className="py-16">
+      <h1 className="font-display text-2xl text-nyte-offwhite">Regions</h1>
+      <p className="mt-2 text-sm text-nyte-muted">
+        Reference data for future region-gated features — nothing in the app reads this yet.
+      </p>
+      <div className="mt-4">
+        <AdminNav />
+      </div>
+
+      <Card className="mt-8">
+        <h2 className="font-display text-lg text-nyte-offwhite">Add a region</h2>
+        <div className="mt-4">
+          <RegionForm />
+        </div>
+      </Card>
+
+      <Card className="mt-8">
+        <h2 className="font-display text-lg text-nyte-offwhite">Existing regions</h2>
+        {!regions || regions.length === 0 ? (
+          <p className="mt-3 text-sm text-nyte-muted">No regions yet.</p>
+        ) : (
+          <ul className="mt-4 space-y-3">
+            {regions.map((region) => (
+              <RegionForm key={region.id} region={region} />
+            ))}
+          </ul>
+        )}
+      </Card>
+    </Container>
+  );
+}
