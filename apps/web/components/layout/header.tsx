@@ -69,16 +69,20 @@ export function Header({ user }: { user: HeaderUser }) {
         </nav>
 
         {user ? (
-          <div className="flex items-center gap-4">
-            <Link
-              href="/account"
-              className="hidden text-sm font-medium text-nyte-muted transition-colors hover:text-nyte-gold sm:inline"
-            >
-              {user.email ?? "My Account"}
-            </Link>
-            <Button variant="ghost" size="sm" onClick={handleSignOut} disabled={signingOut}>
-              {signingOut ? "..." : "Sign Out"}
+          <div className="flex items-center gap-3">
+            <Button href="/account/shop" variant="ghost" size="sm" className="hidden sm:inline-flex">
+              Shop
             </Button>
+            <Button href="/account" size="sm">
+              My Account
+            </Button>
+            <button
+              onClick={handleSignOut}
+              disabled={signingOut}
+              className="text-xs text-nyte-muted transition-colors hover:text-nyte-offwhite disabled:opacity-50"
+            >
+              {signingOut ? "..." : "Sign out"}
+            </button>
           </div>
         ) : (
           <Button href="/sign-in" variant="ghost" size="sm">
