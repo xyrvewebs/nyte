@@ -13,11 +13,16 @@ export async function GET(request: Request) {
       // On a fresh sign-in with no intended destination, check whether this
       // user has a membership yet. If not, send them to onboarding so they
       // pick a plan before landing on a dashboard that has nothing to show.
-      if (next === "/account") {
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
-        if (user) {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data: roles } = await supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", user.id);
+        const isAdmin = roles?.some((r) => r.role === "admin");
+        if (isAdmin) return NextResponse.redirect(`${origin}/admin`);
+
+        if (next === "/account") {
           const { data: profile } = await supabase
             .from("users")
             .select("current_tier")

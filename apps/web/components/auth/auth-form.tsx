@@ -19,9 +19,16 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
     setLoading(true);
 
     if (usePassword && password) {
-      const { error: pwError } = await supabase.auth.signInWithPassword({ email, password });
+      const { data: pwData, error: pwError } = await supabase.auth.signInWithPassword({ email, password });
       setLoading(false);
       if (pwError) { setError(pwError.message); return; }
+      if (pwData.user) {
+        const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", pwData.user.id);
+        if (roles?.some((r) => r.role === "admin")) {
+          window.location.href = "/admin";
+          return;
+        }
+      }
       window.location.href = "/account";
       return;
     }
