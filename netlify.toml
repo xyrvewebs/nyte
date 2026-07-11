@@ -4,9 +4,14 @@
   publish = "apps/web/.next"
 
 [build.environment]
-  NODE_VERSION             = "20"
-  PNPM_VERSION             = "9"
-  NEXT_TELEMETRY_DISABLED  = "1"
+  NODE_VERSION                  = "20"
+  PNPM_VERSION                  = "9"
+  NEXT_TELEMETRY_DISABLED       = "1"
+  # Supabase — these are public values (anon key is Supabase's public client token).
+  # Replace with your own project values if you fork this repo.
+  NEXT_PUBLIC_SUPABASE_URL      = "https://pxncusdlyctcttsodaem.supabase.co"
+  NEXT_PUBLIC_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4bmN1c2RseWN0Y3R0c29kYWVtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIyMzUyNTEsImV4cCI6MjA5NzgxMTI1MX0.6OMWsxwa-hAxpCyGQw897ihtV4onHl8wuEe1zFglGZQ"
+  SUPABASE_FUNCTIONS_URL        = "https://pxncusdlyctcttsodaem.supabase.co/functions/v1"
 
 # Required for Next.js SSR, App Router, API routes, and middleware on Netlify.
 [[plugins]]
