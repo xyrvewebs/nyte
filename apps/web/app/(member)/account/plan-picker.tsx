@@ -25,6 +25,12 @@ export function PlanPicker({ subscription }: { subscription: Subscription | null
 
     try {
       if (hasActiveSub) {
+        // Demo accounts have a fake Stripe customer — block gracefully
+        if (subscription!.stripe_customer_id?.startsWith("cus_demo_")) {
+          setError("Plan changes are disabled for the demo account.");
+          setLoadingKey(null);
+          return;
+        }
         const res = await fetch("/api/change-plan", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
