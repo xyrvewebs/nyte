@@ -12,3 +12,95 @@
     color: #f4efe6;
   }
 }
+
+@layer utilities {
+  /* Staggered entrance for hero/stat content — used sparingly, not on every
+     card, so it reads as intentional rather than a busy page-load effect. */
+  @keyframes nyte-fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .animate-fade-up {
+    animation: nyte-fade-up 500ms ease-out both;
+  }
+
+  /* A soft, off-center gold glow behind a hero/focal section — atmosphere
+     without literally drawing a shape. Clipped to the element's own box
+     (overflow: hidden) so it never bleeds past the card into whatever
+     sits above/around it on the page.
+
+     The gradient is a FIXED pixel radius with a 3-stop taper, not a
+     percentage of the container — a %-sized gradient looks completely
+     different depending on whether it's wrapping a short text block or
+     a tall hero card, and on a narrow/short container it doesn't finish
+     fading before hitting the box edge, which reads as a visible hard
+     rectangle instead of an ambient glow (caught exactly this on the
+     styleguide page). A fixed radius that's already ~75% faded by 240px
+     looks soft regardless of what it's wrapping. */
+  .nyte-glow-bg {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+
+  .nyte-glow-bg::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(
+      circle 320px at 18% 0%,
+      rgba(201, 162, 39, 0.14) 0%,
+      rgba(201, 162, 39, 0.05) 45%,
+      transparent 75%
+    );
+    pointer-events: none;
+  }
+
+  /* Shimmer sweep for skeleton loaders — feels more premium than a simple
+     opacity pulse. The child div is positioned over the skeleton and swept
+     left-to-right via translateX. The parent must be overflow-hidden. */
+  @keyframes nyte-shimmer {
+    from { transform: translateX(-100%); }
+    to   { transform: translateX(350%);  }
+  }
+
+  /* Opacity-only fade for overlays and panels — no vertical travel. */
+  @keyframes nyte-fade-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+
+  .animate-fade-in {
+    animation: nyte-fade-in 300ms ease-out both;
+  }
+
+  /* Hide scrollbars cross-browser — used on carousel / category-rail rows
+     so horizontal scroll still works but the bar doesn't break the luxury look. */
+  .hide-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

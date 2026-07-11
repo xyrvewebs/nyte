@@ -42,7 +42,7 @@ ledger concepts when the time comes, not as a bolt-on to `subscriptions`.
 - Supabase: Postgres, Auth (phone OTP + social), Row-Level Security, Realtime, Edge Functions (Deno)
 - Stripe Billing (membership subscriptions)
 - Stripe Connect (gift-fund escrow + vendor payouts)
-- Deploy target: Vercel (web) — not yet wired up
+- Deploy target: Netlify (web) — `netlify.toml` at repo root, `@netlify/plugin-nextjs` for SSR
 - pnpm workspaces + Turborepo monorepo
 
 ## Repo layout

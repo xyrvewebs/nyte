@@ -1,0 +1,59 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createStoreItemSchema, updateStoreItemSchema } from "@nyte/shared";
+import { requireApiAuth } from "@/lib/auth/roles";
+
+export async function POST(req: NextRequest) {
+  const body = await req.json();
+  const parsed = createStoreItemSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.message }, { status: 400 });
+  }
+
+  const auth = await requireApiAuth();
+  if (!auth) {
+    return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+  }
+  const { session } = auth;
+
+  const functionsUrl = process.env.SUPABASE_FUNCTIONS_URL!;
+
+  const res = await fetch(`${functionsUrl}/create-store-item`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${session.access_token}`,
+    },
+    body: JSON.stringify(parsed.data),
+  });
+
+  const data = await res.json();
+  return NextResponse.json(data, { status: res.status });
+}
+
+export async function PATCH(req: NextRequest) {
+  const body = await req.json();
+  const parsed = updateStoreItemSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.message }, { status: 400 });
+  }
+
+  const auth = await requireApiAuth();
+  if (!auth) {
+    return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+  }
+  const { session } = auth;
+
+  const functionsUrl = process.env.SUPABASE_FUNCTIONS_URL!;
+
+  const res = await fetch(`${functionsUrl}/update-store-item`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${session.access_token}`,
+    },
+    body: JSON.stringify(parsed.data),
+  });
+
+  const data = await res.json();
+  return NextResponse.json(data, { status: res.status });
+}

@@ -1,6 +1,6 @@
 import { getStripeClient, getTierForPriceId, getIntervalForPriceId } from "../_shared/stripe.ts";
 import { getSupabaseAdmin } from "../_shared/supabaseAdmin.ts";
-import { notifyRecipient } from "../_shared/notifications.ts";
+import { notifyRecipient, notifyOrderRecipient } from "../_shared/notifications.ts";
 
 const stripe = getStripeClient();
 const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
@@ -55,6 +55,11 @@ Deno.serve(async (req) => {
 
         if (session.mode === "payment" && session.metadata?.gift_id) {
           await recordGiftContribution(supabase, session);
+          break;
+        }
+
+        if (session.mode === "payment" && session.metadata?.order_id) {
+          await recordOrderPayment(supabase, session);
           break;
         }
 
@@ -209,6 +214,43 @@ async function recordGiftContribution(
       } catch (notifyErr) {
         console.error(`Failed to notify recipient for gift ${giftId}:`, notifyErr);
       }
+    }
+  }
+}
+
+async function recordOrderPayment(supabase: ReturnType<typeof getSupabaseAdmin>, session: any) {
+  const orderId = session.metadata.order_id as string;
+  const processorRef = (session.payment_intent as string) ?? session.id;
+
+  // Status-guarded update, same idempotent-retry shape as the gift
+  // activation update above — a Stripe webhook retry re-running this
+  // finds status already 'paid' and the .eq("status", "pending") guard
+  // makes it a no-op instead of double-processing.
+  const { data: updated, error: updateErr } = await supabase
+    .from("orders")
+    .update({ status: "paid", processor_ref: processorRef, paid_at: new Date().toISOString() })
+    .eq("id", orderId)
+    .eq("status", "pending")
+    .select("id, is_gift, recipient_name, recipient_contact, vendor_id")
+    .maybeSingle();
+  if (updateErr) throw updateErr;
+  if (!updated) return;
+
+  if (updated.is_gift && updated.recipient_contact) {
+    const { data: vendor } = await supabase
+      .from("vendors")
+      .select("name")
+      .eq("id", updated.vendor_id)
+      .single();
+    try {
+      await notifyOrderRecipient({
+        id: updated.id,
+        recipient_name: updated.recipient_name,
+        recipient_contact: updated.recipient_contact,
+        vendor_name: vendor?.name ?? "a NYTE partner",
+      });
+    } catch (notifyErr) {
+      console.error(`Failed to notify recipient for order ${orderId}:`, notifyErr);
     }
   }
 }

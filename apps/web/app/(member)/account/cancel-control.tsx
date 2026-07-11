@@ -10,15 +10,14 @@ export function CancelControl({ subscription }: { subscription: Subscription | n
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
 
   if (!subscription) return null;
 
   async function setCancelAtPeriodEnd(value: boolean) {
-    if (value && !window.confirm("Cancel your subscription at the end of the current period?")) {
-      return;
-    }
     setLoading(true);
     setError(null);
+    setConfirming(false);
     try {
       const res = await fetch("/api/cancel-subscription", {
         method: "POST",
@@ -35,25 +34,57 @@ export function CancelControl({ subscription }: { subscription: Subscription | n
     }
   }
 
-  return (
-    <div className="mt-2">
-      {subscription.cancel_at_period_end ? (
+  if (subscription.cancel_at_period_end) {
+    return (
+      <div>
         <button
           onClick={() => setCancelAtPeriodEnd(false)}
           disabled={loading}
-          className="text-sm font-medium text-nyte-gold hover:underline disabled:opacity-50"
+          className="cursor-pointer text-sm font-medium text-nyte-gold transition-colors duration-snap hover:underline disabled:opacity-50"
         >
-          {loading ? "..." : "Resume membership"}
+          {loading ? "…" : "Resume membership"}
         </button>
-      ) : (
-        <button
-          onClick={() => setCancelAtPeriodEnd(true)}
-          disabled={loading}
-          className="text-sm font-medium text-nyte-muted hover:text-red-400 disabled:opacity-50"
-        >
-          {loading ? "..." : "Cancel membership"}
-        </button>
-      )}
+        {error && <p className="mt-1 text-xs text-red-400">{error}</p>}
+      </div>
+    );
+  }
+
+  if (confirming) {
+    return (
+      <div className="rounded-card border border-red-500/25 bg-red-500/6 p-3">
+        <p className="text-xs text-nyte-muted">
+          Your membership will stay active until the end of the billing period.
+        </p>
+        <div className="mt-2.5 flex gap-2">
+          <button
+            onClick={() => setConfirming(false)}
+            disabled={loading}
+            className="cursor-pointer rounded-chip border border-nyte-border px-3 py-1.5 text-xs text-nyte-muted transition-colors duration-snap hover:text-nyte-offwhite disabled:opacity-50"
+          >
+            Keep membership
+          </button>
+          <button
+            onClick={() => setCancelAtPeriodEnd(true)}
+            disabled={loading}
+            className="cursor-pointer rounded-chip border border-red-500/40 bg-red-500/10 px-3 py-1.5 text-xs text-red-400 transition-colors duration-snap hover:bg-red-500/20 disabled:opacity-50"
+          >
+            {loading ? "…" : "Yes, cancel"}
+          </button>
+        </div>
+        {error && <p className="mt-2 text-xs text-red-400">{error}</p>}
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <button
+        onClick={() => setConfirming(true)}
+        disabled={loading}
+        className="cursor-pointer text-sm text-nyte-muted transition-colors duration-snap hover:text-red-400 disabled:opacity-50"
+      >
+        Cancel membership
+      </button>
       {error && <p className="mt-1 text-xs text-red-400">{error}</p>}
     </div>
   );

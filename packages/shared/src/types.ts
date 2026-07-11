@@ -53,10 +53,12 @@ export const GIFT_STATUSES = [
   "funding",
   "funded",
   "locked",
+  "active",
   "redeemed",
   "expired",
   "canceled",
   "refunded",
+  "declined",
 ] as const;
 export type GiftStatus = (typeof GIFT_STATUSES)[number];
 

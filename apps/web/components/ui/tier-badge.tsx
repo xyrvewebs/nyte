@@ -6,7 +6,7 @@ export function TierBadge({ tier, className }: { tier: Tier; className?: string 
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border bg-white/5 px-4 py-1.5",
+        "inline-flex items-center rounded-chip border bg-white/5 px-4 py-1.5",
         "text-xs font-medium uppercase tracking-wider",
         TIER_TEXT_CLASS[tier],
         TIER_BORDER_CLASS[tier],

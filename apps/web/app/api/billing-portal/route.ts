@@ -1,14 +1,12 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { requireApiAuth } from "@/lib/auth/roles";
 
 export async function POST() {
-  const supabase = await createClient();
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  if (!session) {
+  const auth = await requireApiAuth();
+  if (!auth) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
+  const { session } = auth;
 
   const functionsUrl = process.env.SUPABASE_FUNCTIONS_URL!;
 

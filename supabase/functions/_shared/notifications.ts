@@ -88,3 +88,29 @@ export async function notifyRecipient(gift: {
      <p><a href="${claimUrl}">Claim it here</a> (you'll just need to verify your phone number).</p>`
   );
 }
+
+export async function notifyOrderRecipient(order: {
+  id: string;
+  recipient_name: string | null;
+  recipient_contact: string;
+  vendor_name: string;
+}): Promise<void> {
+  const webAppUrl = Deno.env.get("WEB_APP_URL") ?? "http://localhost:3000";
+  const orderUrl = `${webAppUrl}/o/${order.id}`;
+
+  if (looksLikePhone(order.recipient_contact)) {
+    await sendSms(
+      order.recipient_contact,
+      `${order.recipient_name ?? "Hey"} — someone got you something from ${order.vendor_name} on NYTE. View it: ${orderUrl}`
+    );
+    return;
+  }
+
+  await sendEmail(
+    order.recipient_contact,
+    "Someone sent you a gift",
+    `<p>Hi ${order.recipient_name ?? "there"},</p>
+     <p>Someone got you something from ${order.vendor_name} — ready for you to pick up.</p>
+     <p><a href="${orderUrl}">View your gift</a>.</p>`
+  );
+}

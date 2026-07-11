@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Database } from "@nyte/shared";
 import { RetargetGiftForm } from "./retarget-gift-form";
 
@@ -10,7 +11,12 @@ function formatCurrency(amount: number, currency: string) {
 export function GiftsList({ gifts, currentUserId }: { gifts: Gift[]; currentUserId: string }) {
   return (
     <div>
-      <h2 className="text-sm font-medium uppercase tracking-wider text-nyte-muted">Gifts</h2>
+      <div className="flex items-center justify-between">
+        <h2 className="text-sm font-medium uppercase tracking-wider text-nyte-muted">Gifts</h2>
+        <Link href="/account/gifts" className="text-xs text-nyte-gold hover:underline">
+          See all
+        </Link>
+      </div>
 
       {gifts.length === 0 ? (
         <p className="mt-3 text-sm text-nyte-muted">No gifts sent or received yet.</p>

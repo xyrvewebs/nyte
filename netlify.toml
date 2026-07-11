@@ -1,0 +1,13 @@
+[build]
+  # Build only the web app from the monorepo root so pnpm workspace links resolve.
+  command = "pnpm --filter @nyte/web build"
+  publish = "apps/web/.next"
+
+[build.environment]
+  NODE_VERSION             = "20"
+  PNPM_VERSION             = "9"
+  NEXT_TELEMETRY_DISABLED  = "1"
+
+# Required for Next.js SSR, App Router, API routes, and middleware on Netlify.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"

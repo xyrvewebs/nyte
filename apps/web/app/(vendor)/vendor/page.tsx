@@ -10,6 +10,8 @@ import { PayoutsPanel } from "./payouts-panel";
 import { OffersManager } from "./offers-manager";
 import { VendorAnalytics } from "./vendor-analytics";
 import { UpcomingBookings } from "./upcoming-bookings";
+import { StoreItemsManager } from "./store-items-manager";
+import { OrdersPanel } from "./orders-panel";
 
 const KYB_BANNER: Record<string, { tone: "notice" | "default"; text: string }> = {
   pending: {
@@ -41,14 +43,22 @@ export default async function VendorDashboard() {
       .eq("user_id", user!.id)
       .maybeSingle();
 
-    const { data: staffBookings } = staffRow
-      ? await supabase
-          .from("bookings")
-          .select("*")
-          .eq("vendor_id", staffRow.vendor_id)
-          .in("status", ["requested", "confirmed"])
-          .order("scheduled_for", { ascending: true })
-      : { data: [] };
+    const [{ data: staffBookings }, { data: staffOrders }] = staffRow
+      ? await Promise.all([
+          supabase
+            .from("bookings")
+            .select("*")
+            .eq("vendor_id", staffRow.vendor_id)
+            .in("status", ["requested", "confirmed"])
+            .order("scheduled_for", { ascending: true }),
+          supabase
+            .from("orders")
+            .select("*")
+            .eq("vendor_id", staffRow.vendor_id)
+            .in("status", ["paid", "preparing", "ready"])
+            .order("created_at", { ascending: true }),
+        ])
+      : [{ data: [] }, { data: [] }];
 
     return (
       <Container className="py-16">
@@ -62,6 +72,7 @@ export default async function VendorDashboard() {
               </Button>
             </Card>
             <UpcomingBookings bookings={staffBookings ?? []} />
+            <OrdersPanel orders={staffOrders ?? []} />
           </div>
         ) : (
           <VendorOnboardingForm />
@@ -70,33 +81,51 @@ export default async function VendorDashboard() {
     );
   }
 
-  const [{ data: staff }, { data: pendingInvites }, { data: payouts }, { data: offers }, { data: upcomingBookings }] =
-    await Promise.all([
-      supabase.from("vendor_staff").select("*").eq("vendor_id", vendor.id),
-      supabase
-        .from("vendor_staff_invites")
-        .select("*")
-        .eq("vendor_id", vendor.id)
-        .is("accepted_at", null)
-        .is("revoked_at", null)
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("payouts")
-        .select("*")
-        .eq("vendor_id", vendor.id)
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("vendor_offers")
-        .select("*")
-        .eq("vendor_id", vendor.id)
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("bookings")
-        .select("*")
-        .eq("vendor_id", vendor.id)
-        .in("status", ["requested", "confirmed"])
-        .order("scheduled_for", { ascending: true }),
-    ]);
+  const [
+    { data: staff },
+    { data: pendingInvites },
+    { data: payouts },
+    { data: offers },
+    { data: upcomingBookings },
+    { data: storeItems },
+    { data: orders },
+  ] = await Promise.all([
+    supabase.from("vendor_staff").select("*").eq("vendor_id", vendor.id),
+    supabase
+      .from("vendor_staff_invites")
+      .select("*")
+      .eq("vendor_id", vendor.id)
+      .is("accepted_at", null)
+      .is("revoked_at", null)
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("payouts")
+      .select("*")
+      .eq("vendor_id", vendor.id)
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("vendor_offers")
+      .select("*")
+      .eq("vendor_id", vendor.id)
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("bookings")
+      .select("*")
+      .eq("vendor_id", vendor.id)
+      .in("status", ["requested", "confirmed"])
+      .order("scheduled_for", { ascending: true }),
+    supabase
+      .from("store_items")
+      .select("*")
+      .eq("vendor_id", vendor.id)
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("orders")
+      .select("*")
+      .eq("vendor_id", vendor.id)
+      .in("status", ["paid", "preparing", "ready"])
+      .order("created_at", { ascending: true }),
+  ]);
 
   const banner = KYB_BANNER[vendor.kyb_status];
 
@@ -124,6 +153,8 @@ export default async function VendorDashboard() {
 
         <div className="space-y-6">
           <UpcomingBookings bookings={upcomingBookings ?? []} />
+          <OrdersPanel orders={orders ?? []} />
+          <StoreItemsManager items={storeItems ?? []} />
           <PayoutsPanel vendor={vendor} payouts={payouts ?? []} />
           <OffersManager offers={offers ?? []} />
           <VendorAnalytics />

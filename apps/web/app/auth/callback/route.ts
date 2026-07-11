@@ -10,6 +10,24 @@ export async function GET(request: Request) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
+      // On a fresh sign-in with no intended destination, check whether this
+      // user has a membership yet. If not, send them to onboarding so they
+      // pick a plan before landing on a dashboard that has nothing to show.
+      if (next === "/account") {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (user) {
+          const { data: profile } = await supabase
+            .from("users")
+            .select("current_tier")
+            .eq("id", user.id)
+            .maybeSingle();
+          if (!profile?.current_tier) {
+            return NextResponse.redirect(`${origin}/account/onboarding`);
+          }
+        }
+      }
       return NextResponse.redirect(`${origin}${next}`);
     }
   }

@@ -36,3 +36,21 @@ export async function requireSession() {
   if (!user) redirect("/sign-in");
   return user;
 }
+
+/**
+ * For API route handlers: validates the JWT server-side (getUser, not just
+ * cookie-trusting getSession), then returns { user, session } so the caller
+ * can forward session.access_token to Edge Functions. Returns null when the
+ * JWT is missing or invalid.
+ */
+export async function requireApiAuth() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  return session ? { user, session } : null;
+}

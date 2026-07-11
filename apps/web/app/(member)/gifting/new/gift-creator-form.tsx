@@ -69,9 +69,14 @@ export function GiftCreatorForm({ vendors }: { vendors: Vendor[] }) {
           {result.url}
         </p>
 
-        <Button href={`/g/${result.id}`} variant="ghost" size="md" className="mt-6">
-          View gift page
-        </Button>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <Button href={`/g/${result.id}`} variant="ghost" size="md">
+            View gift page
+          </Button>
+          <Button href="/account/gifts" size="md">
+            My gifts
+          </Button>
+        </div>
       </Card>
     );
   }

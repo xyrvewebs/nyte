@@ -221,6 +221,30 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["nytecoin_ledger"]["Row"]>;
         Relationships: [];
       };
+      notifications: {
+        Row: {
+          id: string;
+          user_id: string;
+          type: string;
+          title: string;
+          body: string | null;
+          href: string | null;
+          read_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          type: string;
+          title: string;
+          body?: string | null;
+          href?: string | null;
+          read_at?: string | null;
+          created_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["notifications"]["Row"]>;
+        Relationships: [];
+      };
       nytecoin_catalog_items: {
         Row: {
           id: string;
@@ -455,6 +479,98 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["gift_waitlist"]["Row"]>;
         Relationships: [];
       };
+      store_items: {
+        Row: {
+          id: string;
+          vendor_id: string;
+          name: string;
+          description: string | null;
+          price: number;
+          active: boolean;
+          created_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["store_items"]["Row"]> & {
+          vendor_id: string;
+          name: string;
+          price: number;
+        };
+        Update: Partial<Database["public"]["Tables"]["store_items"]["Row"]>;
+        Relationships: [];
+      };
+      cart_items: {
+        Row: {
+          id: string;
+          user_id: string;
+          store_item_id: string;
+          quantity: number;
+          created_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["cart_items"]["Row"]> & {
+          user_id: string;
+          store_item_id: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["cart_items"]["Row"]>;
+        Relationships: [];
+      };
+      orders: {
+        Row: {
+          id: string;
+          vendor_id: string;
+          buyer_id: string;
+          is_gift: boolean;
+          recipient_name: string | null;
+          recipient_contact: string | null;
+          total_amount: number;
+          currency: string;
+          status: "pending" | "paid" | "preparing" | "ready" | "fulfilled" | "canceled";
+          processor_ref: string | null;
+          nytecoin_earned: number;
+          payout_id: string | null;
+          settled_at: string | null;
+          created_at: string;
+          paid_at: string | null;
+          fulfilled_at: string | null;
+        };
+        Insert: Partial<Database["public"]["Tables"]["orders"]["Row"]> & {
+          vendor_id: string;
+          buyer_id: string;
+          total_amount: number;
+        };
+        Update: Partial<Database["public"]["Tables"]["orders"]["Row"]>;
+        Relationships: [];
+      };
+      recently_viewed: {
+        Row: {
+          id: string;
+          user_id: string;
+          vendor_id: string;
+          viewed_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["recently_viewed"]["Row"]> & {
+          user_id: string;
+          vendor_id: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["recently_viewed"]["Row"]>;
+        Relationships: [];
+      };
+      order_items: {
+        Row: {
+          id: string;
+          order_id: string;
+          store_item_id: string | null;
+          name: string;
+          unit_price: number;
+          quantity: number;
+        };
+        Insert: Partial<Database["public"]["Tables"]["order_items"]["Row"]> & {
+          order_id: string;
+          name: string;
+          unit_price: number;
+          quantity: number;
+        };
+        Update: Partial<Database["public"]["Tables"]["order_items"]["Row"]>;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;
@@ -554,11 +670,72 @@ export interface Database {
           category: string | null;
           hours: Json | null;
           photo_urls: string[];
+          tier_eligibility: ("silver" | "gold" | "platinum" | "diamond")[];
+          created_at: string;
         }[];
       };
       redeem_nytecoin: {
         Args: { p_user_id: string; p_catalog_item_id: string; p_idempotency_key: string };
         Returns: Database["public"]["Tables"]["nytecoin_ledger"]["Row"];
+      };
+      get_public_vendor: {
+        Args: { p_vendor_id: string };
+        Returns: {
+          id: string;
+          name: string;
+          category: string | null;
+          hours: Json | null;
+          photo_urls: string[];
+          tier_eligibility: ("silver" | "gold" | "platinum" | "diamond")[];
+          created_at: string;
+        }[];
+      };
+      search_public_vendors: {
+        Args: { p_query: string };
+        Returns: {
+          id: string;
+          name: string;
+          category: string | null;
+          hours: Json | null;
+          photo_urls: string[];
+          tier_eligibility: ("silver" | "gold" | "platinum" | "diamond")[];
+          created_at: string;
+        }[];
+      };
+      list_locked_vendors: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string;
+          name: string;
+          category: string | null;
+          photo_urls: string[];
+          min_tier: string;
+        }[];
+      };
+      get_public_order: {
+        Args: { p_order_id: string };
+        Returns: {
+          id: string;
+          vendor_name: string;
+          recipient_name: string | null;
+          status: "pending" | "paid" | "preparing" | "ready" | "fulfilled" | "canceled";
+          total_amount: number;
+          currency: string;
+          items: { name: string; quantity: number }[] | null;
+          created_at: string;
+        }[];
+      };
+      update_profile: {
+        Args: { p_display_name: string; p_city: string };
+        Returns: undefined;
+      };
+      mark_notification_read: {
+        Args: { p_notification_id: string };
+        Returns: undefined;
+      };
+      mark_all_notifications_read: {
+        Args: Record<string, never>;
+        Returns: undefined;
       };
     };
     Enums: Record<string, never>;

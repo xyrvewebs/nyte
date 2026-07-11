@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import type { Tier, BillingInterval, Database } from "@nyte/shared";
 import { TIERS, BILLING_INTERVALS } from "@nyte/shared";
 import { Card } from "@/components/ui/card";
-import { TIER_TEXT_CLASS } from "@/components/ui/tier";
+import { TIER_TEXT_CLASS, TIER_BORDER_CLASS } from "@/components/ui/tier";
 
 type Subscription = Database["public"]["Tables"]["subscriptions"]["Row"];
 
@@ -57,36 +57,48 @@ export function PlanPicker({ subscription }: { subscription: Subscription | null
       </h2>
       {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
       <div className="mt-4 space-y-2">
-        {TIERS.map((tier) => (
-          <div
-            key={tier}
-            className="flex items-center justify-between rounded-xl border border-nyte-border px-4 py-3"
-          >
-            <span className={`text-sm font-medium capitalize ${TIER_TEXT_CLASS[tier]}`}>{tier}</span>
-            <div className="flex gap-2">
-              {BILLING_INTERVALS.map((interval) => {
-                const isCurrent =
-                  hasActiveSub &&
-                  subscription!.tier === tier &&
-                  subscription!.interval === interval;
-                return (
-                  <button
-                    key={interval}
-                    onClick={() => selectPlan(tier, interval)}
-                    disabled={loadingKey !== null || isCurrent}
-                    className="rounded-full bg-nyte-gold px-4 py-1.5 text-sm font-medium text-black transition-colors hover:bg-nyte-gold-soft disabled:opacity-50"
-                  >
-                    {isCurrent
-                      ? "Current plan"
-                      : loadingKey === `${tier}-${interval}`
-                        ? "..."
-                        : interval}
-                  </button>
-                );
-              })}
+        {TIERS.map((tier) => {
+          const isCurrentTier = hasActiveSub && subscription!.tier === tier;
+          return (
+            <div
+              key={tier}
+              className={`flex items-center justify-between rounded-xl border px-4 py-3 transition-colors duration-200 ${
+                isCurrentTier
+                  ? `${TIER_BORDER_CLASS[tier]} bg-white/[0.03]`
+                  : "border-nyte-border hover:border-nyte-border/80 hover:bg-white/[0.02]"
+              }`}
+            >
+              <span className={`text-sm font-medium capitalize ${TIER_TEXT_CLASS[tier]}`}>
+                {tier}
+              </span>
+              <div className="flex gap-2">
+                {BILLING_INTERVALS.map((interval) => {
+                  const isCurrent = isCurrentTier && subscription!.interval === interval;
+                  if (isCurrent) {
+                    return (
+                      <span
+                        key={interval}
+                        className="inline-flex cursor-default items-center rounded-full border border-nyte-border/60 px-4 py-1.5 text-xs text-nyte-muted"
+                      >
+                        Current
+                      </span>
+                    );
+                  }
+                  return (
+                    <button
+                      key={interval}
+                      onClick={() => selectPlan(tier, interval)}
+                      disabled={loadingKey !== null}
+                      className="cursor-pointer rounded-full border border-nyte-gold/40 px-4 py-1.5 text-sm font-medium text-nyte-gold transition-[border-color,background-color,transform] duration-snap hover:border-nyte-gold hover:bg-nyte-gold/10 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:active:scale-100"
+                    >
+                      {loadingKey === `${tier}-${interval}` ? "…" : interval}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </Card>
   );

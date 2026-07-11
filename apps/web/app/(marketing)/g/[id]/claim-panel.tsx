@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 
 type Step = "loading" | "phone" | "otp" | "choose";
 
+
 export function ClaimPanel({ giftId }: { giftId: string }) {
   const router = useRouter();
   const supabase = createClient();
@@ -16,6 +17,9 @@ export function ClaimPanel({ giftId }: { giftId: string }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [phoneMismatch, setPhoneMismatch] = useState(false);
+  const [showDeclineConfirm, setShowDeclineConfirm] = useState(false);
+  const [claimed, setClaimed] = useState(false);
+  const [declined, setDeclined] = useState(false);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -73,13 +77,16 @@ export function ClaimPanel({ giftId }: { giftId: string }) {
       setPhoneMismatch(res.status === 403);
       return;
     }
+    setClaimed(true);
     router.refresh();
   }
 
   async function decline() {
-    if (!window.confirm("Decline this gift? The organizer will be able to send it to someone else.")) {
+    if (!showDeclineConfirm) {
+      setShowDeclineConfirm(true);
       return;
     }
+    setShowDeclineConfirm(false);
     setError(null);
     setPhoneMismatch(false);
     setLoading(true);
@@ -99,6 +106,7 @@ export function ClaimPanel({ giftId }: { giftId: string }) {
       setPhoneMismatch(res.status === 403);
       return;
     }
+    setDeclined(true);
     router.refresh();
   }
 
@@ -111,6 +119,31 @@ export function ClaimPanel({ giftId }: { giftId: string }) {
   }
 
   if (step === "loading") return null;
+
+  if (claimed) {
+    return (
+      <div className="rounded-xl border border-nyte-gold/40 bg-nyte-gold/10 p-5 text-center">
+        <p className="font-display text-lg text-nyte-gold">Gift claimed!</p>
+        <p className="mt-1.5 text-sm text-nyte-muted">
+          Head to your account to see your gift and get your QR code.
+        </p>
+        <a
+          href="/account/gifts"
+          className="mt-4 inline-flex items-center gap-1.5 rounded-chip border border-nyte-gold/50 bg-nyte-gold/10 px-5 py-2 text-sm font-medium text-nyte-gold transition-colors duration-snap hover:bg-nyte-gold/20"
+        >
+          View my gifts &rarr;
+        </a>
+      </div>
+    );
+  }
+
+  if (declined) {
+    return (
+      <div className="rounded-xl border border-nyte-border bg-nyte-surface p-5 text-center">
+        <p className="text-sm text-nyte-muted">You declined this gift.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="rounded-xl border border-nyte-gold/30 bg-nyte-gold/10 p-4">
@@ -163,18 +196,41 @@ export function ClaimPanel({ giftId }: { giftId: string }) {
               Verify the phone number this was sent to
             </button>
           )}
-          <div className="flex flex-wrap gap-3">
-            <Button size="sm" disabled={loading} onClick={claim}>
-              {loading ? "..." : "Claim this gift"}
-            </Button>
-            <button
-              onClick={decline}
-              disabled={loading}
-              className="text-sm text-nyte-muted hover:text-red-400 disabled:opacity-50"
-            >
-              This isn&apos;t for me
-            </button>
-          </div>
+          {showDeclineConfirm ? (
+            <div className="rounded-card border border-red-500/30 bg-red-500/8 p-3">
+              <p className="text-xs text-nyte-muted">
+                The organizer will be able to send this to someone else.
+              </p>
+              <div className="mt-2 flex gap-2">
+                <button
+                  onClick={() => setShowDeclineConfirm(false)}
+                  className="cursor-pointer rounded-chip border border-nyte-border px-3 py-1.5 text-xs text-nyte-muted transition-colors duration-snap hover:text-nyte-offwhite"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={decline}
+                  disabled={loading}
+                  className="cursor-pointer rounded-chip border border-red-500/40 bg-red-500/10 px-3 py-1.5 text-xs text-red-400 transition-colors duration-snap hover:bg-red-500/20 disabled:opacity-50"
+                >
+                  {loading ? "..." : "Yes, decline"}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-3">
+              <Button size="sm" disabled={loading} onClick={claim}>
+                {loading ? "..." : "Claim this gift"}
+              </Button>
+              <button
+                onClick={decline}
+                disabled={loading}
+                className="cursor-pointer text-sm text-nyte-muted transition-colors duration-snap hover:text-red-400 disabled:opacity-50"
+              >
+                This isn&apos;t for me
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

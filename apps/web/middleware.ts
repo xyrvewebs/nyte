@@ -44,5 +44,5 @@ export const config = {
   // a deliberately public page (the invitee may have no account yet) and
   // must not get caught by this gate. The dashboard itself still enforces
   // its own session check via requireSession() in (vendor)/layout.tsx.
-  matcher: ["/account/:path*", "/vendor", "/admin/:path*"],
+  matcher: ["/account/:path*", "/gifting/:path*", "/vendor", "/admin/:path*"],
 };

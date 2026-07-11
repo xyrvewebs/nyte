@@ -249,3 +249,53 @@ export const upsertRegionSchema = z.object({
 });
 
 export type UpsertRegionInput = z.infer<typeof upsertRegionSchema>;
+
+export const createStoreItemSchema = z.object({
+  name: z.string().min(1),
+  description: z.string().optional(),
+  price: z.number().positive(),
+});
+
+export type CreateStoreItemInput = z.infer<typeof createStoreItemSchema>;
+
+export const updateStoreItemSchema = z.object({
+  item_id: z.string().uuid(),
+  name: z.string().min(1).optional(),
+  description: z.string().optional(),
+  price: z.number().positive().optional(),
+  active: z.boolean().optional(),
+});
+
+export type UpdateStoreItemInput = z.infer<typeof updateStoreItemSchema>;
+
+export const createOrderCheckoutSchema = z
+  .object({
+    is_gift: z.boolean(),
+    recipient_name: z.string().min(1).optional(),
+    recipient_contact: z.string().min(1).optional(),
+  })
+  .refine((data) => !data.is_gift || (data.recipient_name && data.recipient_contact), {
+    message: "recipient_name and recipient_contact are required for a gift order",
+  });
+
+export type CreateOrderCheckoutInput = z.infer<typeof createOrderCheckoutSchema>;
+
+export const updateOrderStatusSchema = z.object({
+  order_id: z.string().uuid(),
+  status: z.enum(["preparing", "ready", "fulfilled"]),
+});
+
+export type UpdateOrderStatusInput = z.infer<typeof updateOrderStatusSchema>;
+
+export const updateProfileSchema = z.object({
+  display_name: z.string().min(1).max(80).optional(),
+  city: z.string().min(1).max(80).optional(),
+});
+
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
+
+export const markNotificationReadSchema = z.object({
+  notification_id: z.string().uuid(),
+});
+
+export type MarkNotificationReadInput = z.infer<typeof markNotificationReadSchema>;

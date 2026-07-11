@@ -9,6 +9,7 @@ import { NytecoinSummary } from "./nytecoin-summary";
 import { GiftsList } from "./gifts-list";
 import { ActiveGifts } from "./active-gifts";
 import { BookingsList } from "./bookings-list";
+import { CheckoutBanner } from "./checkout-banner";
 
 export default async function AccountPage() {
   const user = await getSessionUser();
@@ -66,6 +67,7 @@ export default async function AccountPage() {
 
   return (
     <Container className="py-16">
+      <CheckoutBanner />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl text-nyte-offwhite">
@@ -76,6 +78,9 @@ export default async function AccountPage() {
 
         {currentTier && (
           <div className="flex flex-wrap gap-3">
+            <Button href="/account/shop" variant="ghost" size="sm">
+              Shop
+            </Button>
             <Button href="/account/book" variant="ghost" size="sm">
               Book a table
             </Button>
@@ -84,6 +89,9 @@ export default async function AccountPage() {
             </Button>
             <Button href="/account/rewards" variant="ghost" size="sm">
               Redeem NYTECoin
+            </Button>
+            <Button href="/account/gifts" variant="ghost" size="sm">
+              My gifts
             </Button>
           </div>
         )}
@@ -99,17 +107,29 @@ export default async function AccountPage() {
 
       <div className="mt-12 grid gap-10 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-          <ActiveGifts
-            gifts={(gifts ?? []).filter((g) => g.recipient_id === user!.id && g.status === "active")}
-          />
-          <PlanPicker subscription={subscription ?? null} />
-          <BenefitsUnlocked entitlements={entitlements ?? []} currentTier={currentTier} />
+          <div className="animate-fade-up [animation-delay:60ms]">
+            <ActiveGifts
+              gifts={(gifts ?? []).filter((g) => g.recipient_id === user!.id && g.status === "active")}
+            />
+          </div>
+          <div className="animate-fade-up [animation-delay:120ms]">
+            <PlanPicker subscription={subscription ?? null} />
+          </div>
+          <div className="animate-fade-up [animation-delay:180ms]">
+            <BenefitsUnlocked entitlements={entitlements ?? []} currentTier={currentTier} />
+          </div>
         </div>
 
         <div className="space-y-8">
-          <NytecoinSummary entries={nytecoinEntries ?? []} />
-          <GiftsList gifts={gifts ?? []} currentUserId={user!.id} />
-          <BookingsList bookings={bookings ?? []} vendorsById={vendorsById} />
+          <div className="animate-fade-up [animation-delay:200ms]">
+            <NytecoinSummary entries={nytecoinEntries ?? []} />
+          </div>
+          <div className="animate-fade-up [animation-delay:280ms]">
+            <GiftsList gifts={gifts ?? []} currentUserId={user!.id} />
+          </div>
+          <div className="animate-fade-up [animation-delay:360ms]">
+            <BookingsList bookings={bookings ?? []} vendorsById={vendorsById} />
+          </div>
         </div>
       </div>
     </Container>

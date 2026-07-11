@@ -1,6 +1,7 @@
 import type { Database, Tier } from "@nyte/shared";
 import { Button } from "@/components/ui/button";
 import { TierBadge } from "@/components/ui/tier-badge";
+import { TIER_GLOW_CLASS } from "@/components/ui/tier";
 import { ManageBillingLink } from "./manage-billing-link";
 import { CancelControl } from "./cancel-control";
 
@@ -17,7 +18,7 @@ export function AccountHero({
 }) {
   if (!currentTier) {
     return (
-      <div className="rounded-2xl border border-nyte-gold/30 bg-nyte-surface-raised p-8 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+      <div className="nyte-glow-bg animate-fade-up rounded-2xl border border-nyte-gold/30 bg-nyte-surface-raised p-8 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05),0_20px_50px_-25px_rgba(0,0,0,0.7)]">
         <p className="font-display text-2xl text-nyte-offwhite">You&apos;re not a member yet</p>
         <p className="mt-2 max-w-md text-sm text-nyte-muted">
           Join NYTE to unlock concierge access, reservations, NYTECoin rewards, and more.
@@ -38,7 +39,9 @@ export function AccountHero({
     : null;
 
   return (
-    <div className="rounded-2xl border border-nyte-gold/30 bg-nyte-surface-raised shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+    <div
+      className={`nyte-glow-bg animate-fade-up rounded-2xl border border-nyte-gold/30 bg-nyte-surface-raised shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05),0_20px_50px_-25px_rgba(0,0,0,0.7)] ${TIER_GLOW_CLASS[currentTier]}`}
+    >
       <div className="grid grid-cols-1 sm:grid-cols-2">
         <div className="p-8">
           <TierBadge tier={currentTier} />
@@ -55,11 +58,11 @@ export function AccountHero({
           </div>
         </div>
 
-        <div className="border-t border-nyte-border p-8 sm:border-l sm:border-t-0">
+        <div className="border-t border-nyte-border bg-nyte-surface-overlay/60 p-8 sm:border-l sm:border-t-0 sm:rounded-r-2xl">
           <p className="text-xs font-medium uppercase tracking-[0.2em] text-nyte-muted">
             NYTECoin
           </p>
-          <p className="mt-2 font-display text-4xl text-nyte-gold sm:text-5xl">
+          <p className="mt-2 font-display text-4xl text-nyte-gold sm:text-5xl [text-shadow:0_0_24px_rgba(201,162,39,0.35)]">
             {nytecoinBalance.toLocaleString()}
           </p>
         </div>

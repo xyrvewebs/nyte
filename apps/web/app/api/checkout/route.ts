@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createCheckoutSessionSchema } from "@nyte/shared";
-import { createClient } from "@/lib/supabase/server";
+import { requireApiAuth } from "@/lib/auth/roles";
 
 export async function POST(req: NextRequest) {
   const body = await req.json();
@@ -9,13 +9,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: parsed.error.message }, { status: 400 });
   }
 
-  const supabase = await createClient();
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  if (!session) {
+  const auth = await requireApiAuth();
+  if (!auth) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
+  const { session } = auth;
 
   // e.g. http://localhost:54321/functions/v1 locally, or
   // https://<project>.supabase.co/functions/v1 against a hosted project.

@@ -4,15 +4,32 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Database } from "@nyte/shared";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/cn";
 
 type CatalogItem = Database["public"]["Tables"]["nytecoin_catalog_items"]["Row"];
 
-/**
- * Retries once on an actual network failure (fetch throwing) — never on
- * a clean server response, since a 400 (insufficient balance, inactive
- * item) retrying with the same body would just fail again identically.
- */
+const CATEGORY_PHOTOS: Record<string, string> = {
+  drinks:         "https://picsum.photos/seed/nyte-cocktail-bar-drinks/400/220",
+  restaurants:    "https://picsum.photos/seed/nyte-fine-dining-table/400/220",
+  restaurant:     "https://picsum.photos/seed/nyte-fine-dining-table/400/220",
+  hotels:         "https://picsum.photos/seed/nyte-hotel-suite-luxury/400/220",
+  hotel:          "https://picsum.photos/seed/nyte-hotel-suite-luxury/400/220",
+  rideshare:      "https://picsum.photos/seed/nyte-luxury-car-interior/400/220",
+  transportation: "https://picsum.photos/seed/nyte-luxury-car-interior/400/220",
+  events:         "https://picsum.photos/seed/nyte-concert-vip-box/400/220",
+  flights:        "https://picsum.photos/seed/nyte-first-class-cabin/400/220",
+  flight:         "https://picsum.photos/seed/nyte-first-class-cabin/400/220",
+  cruises:        "https://picsum.photos/seed/nyte-cruise-luxury-deck/400/220",
+  cruise:         "https://picsum.photos/seed/nyte-cruise-luxury-deck/400/220",
+};
+
+function categoryPhoto(category: string): string {
+  return (
+    CATEGORY_PHOTOS[category.toLowerCase()] ??
+    `https://picsum.photos/seed/nyte-reward-${encodeURIComponent(category)}/400/220`
+  );
+}
+
 async function postWithRetry(url: string, body: unknown) {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
@@ -40,15 +57,11 @@ export function NytecoinCatalog({
   const [activeCategory, setActiveCategory] = useState(categories[0] ?? "");
   const [redeemingId, setRedeemingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [redeemedId, setRedeemedId] = useState<string | null>(null);
+  const [redeemedIds, setRedeemedIds] = useState<Set<string>>(new Set());
 
   async function redeem(item: CatalogItem) {
     setRedeemingId(item.id);
     setError(null);
-    setRedeemedId(null);
-    // Minted once per click and reused across the single network-failure
-    // retry above — a fresh click is a new logical intent and gets a new
-    // key, but a retry of the same click can never double-debit.
     const idempotencyKey = crypto.randomUUID();
     try {
       const res = await postWithRetry("/api/nytecoin-redeem", {
@@ -60,7 +73,7 @@ export function NytecoinCatalog({
         setError(data.error ?? "Could not redeem this item");
         return;
       }
-      setRedeemedId(item.id);
+      setRedeemedIds((prev) => new Set([...prev, item.id]));
       router.refresh();
     } catch {
       setError("Couldn't reach the server — please try again.");
@@ -81,51 +94,146 @@ export function NytecoinCatalog({
 
   return (
     <div>
+      {/* Category filter chips */}
       <div className="flex flex-wrap gap-2">
         {categories.map((category) => (
           <button
             key={category}
             onClick={() => setActiveCategory(category)}
-            className={`rounded-full border px-4 py-1.5 text-xs capitalize transition-colors ${
+            className={cn(
+              "cursor-pointer rounded-chip border px-4 py-1.5 text-xs capitalize transition-[border-color,background-color,color] duration-snap ease-nyte",
               activeCategory === category
-                ? "border-nyte-gold bg-nyte-gold/10 text-nyte-gold"
-                : "border-nyte-border text-nyte-muted hover:text-nyte-offwhite"
-            }`}
+                ? "border-nyte-gold/50 bg-nyte-gold/10 text-nyte-gold"
+                : "border-nyte-border text-nyte-muted hover:border-nyte-gold/35 hover:text-nyte-offwhite"
+            )}
           >
             {category}
           </button>
         ))}
       </div>
 
-      {error && <p className="mt-4 text-sm text-red-400">{error}</p>}
+      {error && (
+        <p className="mt-4 rounded-card border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400">
+          {error}
+        </p>
+      )}
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {visibleItems.map((item) => {
           const canAfford = balance >= item.cost_coins;
+          const isRedeeming = redeemingId === item.id;
+          const isRedeemed = redeemedIds.has(item.id);
+          const photo = categoryPhoto(item.category ?? "");
+
           return (
-            <Card key={item.id}>
-              <p className="font-display text-base text-nyte-offwhite">{item.name}</p>
-              {item.description && (
-                <p className="mt-1 text-sm text-nyte-muted">{item.description}</p>
+            <div
+              key={item.id}
+              className={cn(
+                "group overflow-hidden rounded-card-lg border transition-[border-color,box-shadow] duration-smooth ease-nyte",
+                canAfford && !isRedeemed
+                  ? "border-nyte-border bg-nyte-surface hover:border-nyte-gold/35 hover:shadow-elevation-2"
+                  : "border-nyte-border/60 bg-nyte-surface"
               )}
-              <p className="mt-4 text-sm text-nyte-gold">
-                {item.cost_coins.toLocaleString()} coins
-              </p>
-              <Button
-                size="sm"
-                className="mt-4"
-                disabled={!canAfford || redeemingId === item.id}
-                onClick={() => redeem(item)}
-              >
-                {redeemingId === item.id
-                  ? "Redeeming..."
-                  : redeemedId === item.id
-                    ? "Redeemed"
-                    : canAfford
-                      ? "Redeem"
-                      : "Not enough coins"}
-              </Button>
-            </Card>
+            >
+              {/* Photo header */}
+              <div className="relative aspect-[16/9] overflow-hidden">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={photo}
+                  alt=""
+                  aria-hidden="true"
+                  className={cn(
+                    "h-full w-full object-cover transition-[filter,transform] duration-smooth ease-nyte",
+                    isRedeemed
+                      ? "brightness-50"
+                      : canAfford
+                        ? "brightness-75 group-hover:brightness-90 group-hover:scale-[1.03]"
+                        : "brightness-[0.4]"
+                  )}
+                />
+
+                {/* Gradient overlay */}
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-nyte-surface via-transparent to-transparent" />
+
+                {/* Redeemed overlay */}
+                {isRedeemed && (
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/40">
+                    <div className="flex flex-col items-center gap-1 text-center">
+                      <span className="flex h-10 w-10 items-center justify-center rounded-full border border-nyte-gold/50 bg-nyte-gold/20">
+                        <svg
+                          viewBox="0 0 16 16"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth={2}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="h-5 w-5 text-nyte-gold"
+                          aria-hidden="true"
+                        >
+                          <path d="M3 8l3.5 3.5L13 4" />
+                        </svg>
+                      </span>
+                      <p className="text-xs font-medium text-nyte-gold">Redeemed</p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Insufficient coins overlay */}
+                {!canAfford && !isRedeemed && (
+                  <div className="absolute inset-x-0 bottom-0 px-3 py-2">
+                    <p className="text-[11px] font-medium text-nyte-muted">
+                      Need {(item.cost_coins - balance).toLocaleString()} more coins
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Content */}
+              <div className="flex flex-col gap-3 p-4">
+                <div>
+                  <p className="font-display text-base leading-snug text-nyte-offwhite">
+                    {item.name}
+                  </p>
+                  {item.description && (
+                    <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-nyte-muted">
+                      {item.description}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between gap-3">
+                  <span
+                    className={cn(
+                      "text-sm font-medium tabular-nums",
+                      canAfford ? "text-nyte-gold" : "text-nyte-muted"
+                    )}
+                  >
+                    {item.cost_coins.toLocaleString()} coins
+                  </span>
+
+                  <button
+                    onClick={() => redeem(item)}
+                    disabled={!canAfford || isRedeeming || isRedeemed}
+                    className={cn(
+                      "cursor-pointer rounded-chip border px-4 py-1.5 text-xs font-medium transition-[border-color,background-color,color,opacity] duration-snap ease-nyte",
+                      isRedeemed
+                        ? "cursor-default border-nyte-gold/25 bg-nyte-gold/8 text-nyte-gold/60"
+                        : canAfford
+                          ? "border-nyte-gold/50 bg-nyte-gold/10 text-nyte-gold hover:bg-nyte-gold/20 disabled:cursor-not-allowed disabled:opacity-60"
+                          : "cursor-not-allowed border-nyte-border/60 text-nyte-muted opacity-60"
+                    )}
+                  >
+                    {isRedeeming
+                      ? "Redeeming..."
+                      : isRedeemed
+                        ? "Redeemed"
+                        : canAfford
+                          ? "Redeem"
+                          : "Not enough coins"}
+                  </button>
+                </div>
+              </div>
+            </div>
           );
         })}
       </div>

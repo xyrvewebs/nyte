@@ -5,7 +5,7 @@ import type { Tier, BillingInterval, Database } from "@nyte/shared";
 import { TIERS, BILLING_INTERVALS } from "@nyte/shared";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { TIER_TEXT_CLASS } from "@/components/ui/tier";
+import { TIER_TEXT_CLASS, TIER_HOVER_GLOW_CLASS } from "@/components/ui/tier";
 
 type Entitlement = Database["public"]["Tables"]["tier_entitlements"]["Row"];
 
@@ -126,7 +126,8 @@ export function TierGrid({
             <Card
               key={tier}
               tone={isDiamond ? "notice" : "default"}
-              className={`flex flex-1 flex-col text-left ${PADDING_SCALE[tier]}`}
+              interactive
+              className={`flex flex-1 flex-col text-left ${TIER_HOVER_GLOW_CLASS[tier]} ${PADDING_SCALE[tier]}`}
             >
               {inheritsFrom && (
                 <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-nyte-muted">
