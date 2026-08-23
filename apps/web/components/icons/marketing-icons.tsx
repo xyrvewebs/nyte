@@ -214,3 +214,59 @@ export function LoungeIcon({ className }: IconProps) {
     </svg>
   );
 }
+
+export function TicketIcon({ className }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className ?? BASE}
+      aria-hidden="true"
+    >
+      <path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z" />
+      <path d="M14 6.5v11" strokeDasharray="2 2.5" />
+    </svg>
+  );
+}
+
+export function StorefrontIcon({ className }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className ?? BASE}
+      aria-hidden="true"
+    >
+      <path d="M4 9.5L5 4h14l1 5.5" />
+      <path d="M3.5 9.5a2 2 0 0 0 4 0 2 2 0 0 0 4 0 2 2 0 0 0 4 0 2 2 0 0 0 4 0" />
+      <path d="M5 10v9.5h14V10" />
+      <path d="M10 19.5v-6h4v6" />
+    </svg>
+  );
+}
+
+export function ShoppingBagIcon({ className }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className ?? BASE}
+      aria-hidden="true"
+    >
+      <path d="M6 8h12l1 12.5H5z" />
+      <path d="M8.5 8V6a3.5 3.5 0 0 1 7 0v2" />
+    </svg>
+  );
+}

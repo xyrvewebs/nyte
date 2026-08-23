@@ -1,42 +1,49 @@
 import { Container } from "@/components/ui/container";
 import { Section } from "@/components/ui/section";
-import { cn } from "@/lib/cn";
+import { CityCard } from "./city-card";
 
 const CITIES = [
-  { name: "NYTE NY", status: "live" },
-  { name: "Los Angeles", status: "soon" },
-  { name: "London", status: "soon" },
-  { name: "Berlin", status: "soon" },
+  {
+    name: "NYTE NY",
+    status: "live",
+    tagline: "Home base",
+    description:
+      "Our home base — concierge, reservations, event tickets, and the full vendor network are live today.",
+  },
+  {
+    name: "Los Angeles",
+    status: "soon",
+    tagline: "Next up",
+    description:
+      "Launching next — the same concierge and vendor network landing on the West Coast.",
+  },
+  {
+    name: "London",
+    status: "soon",
+    tagline: "First international market",
+    description: "Our first market outside the US — in planning with local venue partners.",
+  },
+  {
+    name: "Berlin",
+    status: "soon",
+    tagline: "Coming soon",
+    description: "Rounding out our European footprint alongside London.",
+  },
 ] as const;
 
 export function CitiesStrip() {
   return (
-    <Section className="border-t border-nyte-border py-16 sm:py-20">
+    <Section className="border-t border-nyte-border">
       <Container>
         <h2 className="text-center text-xs font-medium uppercase tracking-[0.2em] text-nyte-muted">
           Where NYTE operates
         </h2>
 
-        <ul className="mx-auto mt-8 flex max-w-3xl flex-wrap items-center justify-center divide-y divide-nyte-border sm:flex-nowrap sm:justify-between sm:divide-y-0">
+        <div className="mx-auto mt-8 grid max-w-4xl grid-cols-2 gap-4 sm:grid-cols-4">
           {CITIES.map((city) => (
-            <li
-              key={city.name}
-              className="flex w-1/2 flex-col items-center gap-2 px-6 py-4 sm:w-auto sm:border-l sm:border-nyte-border sm:py-0 sm:first:border-l-0"
-            >
-              <span className="font-display text-xl text-nyte-offwhite sm:text-2xl">
-                {city.name}
-              </span>
-              <span
-                className={cn(
-                  "text-[10px] font-medium uppercase tracking-wider",
-                  city.status === "live" ? "text-nyte-gold" : "text-nyte-muted"
-                )}
-              >
-                {city.status === "live" ? "Live now" : "Coming soon"}
-              </span>
-            </li>
+            <CityCard key={city.name} city={city} />
           ))}
-        </ul>
+        </div>
       </Container>
     </Section>
   );

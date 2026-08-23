@@ -238,6 +238,21 @@ export const updateVendorLeadStatusSchema = z.object({
 
 export type UpdateVendorLeadStatusInput = z.infer<typeof updateVendorLeadStatusSchema>;
 
+// The public "partner with us" form (marketing site) inserts directly —
+// vendor_leads has an anon-insert RLS policy for exactly this, same posture
+// as cart_items/concierge_requests. Validated client-side before the insert.
+export const createVendorLeadSchema = z.object({
+  business_name: z.string().min(1, "Business name is required"),
+  contact_name: z.string().optional(),
+  contact_email: z.string().email("Enter a valid email"),
+  contact_phone: phoneSchema.optional().or(z.literal("")),
+  category: z.enum(VENDOR_CATEGORIES).optional(),
+  city: z.string().optional(),
+  notes: z.string().optional(),
+});
+
+export type CreateVendorLeadInput = z.infer<typeof createVendorLeadSchema>;
+
 export const upsertRegionSchema = z.object({
   id: z.string().uuid().optional(),
   name: z.string().min(1),
