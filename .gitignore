@@ -25,6 +25,11 @@ supabase/.temp/
 .DS_Store
 *.log
 
+# Playwright
+apps/web/test-results/
+apps/web/playwright-report/
+apps/web/blob-report/
+
 # vendored/installed agent skills and their generated output — not project code
 .agents/
 .claude/skills/
