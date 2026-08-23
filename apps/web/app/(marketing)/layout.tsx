@@ -1,9 +1,9 @@
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
-import { getSessionUser } from "@/lib/auth/roles";
+import { getSessionUserFast } from "@/lib/auth/roles";
 
 export default async function MarketingLayout({ children }: { children: React.ReactNode }) {
-  const user = await getSessionUser();
+  const user = await getSessionUserFast();
 
   return (
     <div className="flex min-h-screen flex-col bg-nyte-bg">

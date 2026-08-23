@@ -44,5 +44,11 @@ export const config = {
   // a deliberately public page (the invitee may have no account yet) and
   // must not get caught by this gate. The dashboard itself still enforces
   // its own session check via requireSession() in (vendor)/layout.tsx.
-  matcher: ["/account/:path*", "/gifting/:path*", "/vendor", "/admin/:path*"],
+  //
+  // "/gifting/new" only (not "/gifting/:path*") — bare "/gifting" is the
+  // public marketing pitch page in (marketing)/gifting/page.tsx (its own CTA
+  // deliberately points signed-out visitors to /sign-up); only the actual
+  // gift-creation form at /gifting/new needs a session, and has no guard of
+  // its own, so this is the only gate protecting it.
+  matcher: ["/account/:path*", "/gifting/new", "/vendor", "/admin/:path*"],
 };

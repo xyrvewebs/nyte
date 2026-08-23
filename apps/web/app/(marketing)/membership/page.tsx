@@ -1,14 +1,25 @@
 import { createClient } from "@/lib/supabase/server";
-import { getSessionUser } from "@/lib/auth/roles";
+import { getSessionUserFast } from "@/lib/auth/roles";
+import { withTimeout } from "@/lib/with-timeout";
 import { PageHero } from "@/components/marketing/page-hero";
 import { Container } from "@/components/ui/container";
 import { Section } from "@/components/ui/section";
 import { TierGrid } from "./tier-grid";
 
 export default async function MembershipPage() {
-  const user = await getSessionUser();
   const supabase = await createClient();
-  const { data: entitlements } = await supabase.from("tier_entitlements").select("*");
+
+  const [user, entitlements] = await Promise.all([
+    getSessionUserFast(),
+    withTimeout(
+      supabase
+        .from("tier_entitlements")
+        .select("*")
+        .then((r) => r.data ?? []),
+      2000,
+      []
+    ),
+  ]);
 
   return (
     <>
@@ -20,7 +31,7 @@ export default async function MembershipPage() {
 
       <Section className="border-t border-nyte-border">
         <Container>
-          <TierGrid entitlements={entitlements ?? []} isAuthenticated={Boolean(user)} />
+          <TierGrid entitlements={entitlements} isAuthenticated={Boolean(user)} />
         </Container>
       </Section>
     </>

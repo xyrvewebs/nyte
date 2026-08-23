@@ -1,4 +1,4 @@
-import { getSessionUser } from "@/lib/auth/roles";
+import { getSessionUserFast } from "@/lib/auth/roles";
 import { PageHero } from "@/components/marketing/page-hero";
 import { Container } from "@/components/ui/container";
 import { Section } from "@/components/ui/section";
@@ -28,7 +28,7 @@ const STEPS = [
 ] as const;
 
 export default async function GiftingPage() {
-  const user = await getSessionUser();
+  const user = await getSessionUserFast();
   const ctaHref = user ? "/gifting/new" : "/sign-up";
 
   return (
@@ -72,8 +72,8 @@ export default async function GiftingPage() {
         <Container size="narrow">
           <NoticeCard title="Where the money goes">
             <p>
-              Contributions are held in escrow until the recipient redeems them — they're not a
-              balance in anyone's personal account, and the organizer can't withdraw them either.
+              Contributions are held in escrow until the recipient redeems them — they&apos;re not a
+              balance in anyone&apos;s personal account, and the organizer can&apos;t withdraw them either.
             </p>
             <p>
               When the recipient scans the QR code at a participating venue, NYTE settles

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import type { AppRole } from "@nyte/shared";
 import { createClient } from "@/lib/supabase/server";
+import { withTimeout } from "@/lib/with-timeout";
 
 export async function getSessionUser() {
   const supabase = await createClient();
@@ -8,6 +9,17 @@ export async function getSessionUser() {
     data: { user },
   } = await supabase.auth.getUser();
   return user;
+}
+
+/**
+ * Same session check, but bounded — for public pages that only use the
+ * result to pick a header state (Sign In vs. My Account) and must never
+ * block rendering on a slow/unreachable auth backend. Never use this for
+ * an actual authorization decision; requireSession()/requireRole() (which
+ * always wait for the real answer) are what gate access.
+ */
+export async function getSessionUserFast(timeoutMs = 2000) {
+  return withTimeout(getSessionUser(), timeoutMs, null);
 }
 
 export async function getUserRoles(userId: string): Promise<AppRole[]> {
