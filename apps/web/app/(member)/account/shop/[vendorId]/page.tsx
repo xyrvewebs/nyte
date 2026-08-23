@@ -175,7 +175,6 @@ export default async function StorePage({ params }: { params: { vendorId: string
                       </div>
                       <AddToCartButton
                         itemId={item.id}
-                        vendorId={params.vendorId}
                         initialQuantity={quantityMap.get(item.id) ?? 0}
                         conflictVendorName={
                           (quantityMap.get(item.id) ?? 0) > 0 ? null : conflictVendorName

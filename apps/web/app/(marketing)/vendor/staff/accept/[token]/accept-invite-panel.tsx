@@ -78,7 +78,7 @@ export function AcceptInvitePanel({ token }: { token: string }) {
   if (accepted) {
     return (
       <p className="rounded-xl border border-nyte-gold/30 bg-nyte-gold/10 px-4 py-3 text-sm text-nyte-gold">
-        You're in. <a href="/vendor" className="underline">Go to your dashboard</a>.
+        You&apos;re in. <a href="/vendor" className="underline">Go to your dashboard</a>.
       </p>
     );
   }

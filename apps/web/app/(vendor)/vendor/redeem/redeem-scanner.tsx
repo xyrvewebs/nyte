@@ -139,7 +139,7 @@ export function RedeemScanner() {
       <div>
         <QrCamera onToken={handleToken} />
         <p className="mt-3 text-center text-sm text-nyte-muted">
-          Point the camera at the recipient's QR code.
+          Point the camera at the recipient&apos;s QR code.
         </p>
       </div>
     );

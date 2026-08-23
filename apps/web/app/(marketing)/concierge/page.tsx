@@ -73,7 +73,7 @@ export default function ConciergePage() {
         <Container size="narrow">
           <NoticeCard title="How to reach concierge">
             <p>
-              Once you're Platinum or above, concierge requests are submitted directly from your
+              Once you&apos;re Platinum or above, concierge requests are submitted directly from your
               account — no separate app, no phone tag. Tell us the occasion, the date, and what
               you have in mind, and concierge takes it from there.
             </p>

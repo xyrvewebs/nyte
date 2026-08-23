@@ -6,12 +6,10 @@ import { createClient } from "@/lib/supabase/client";
 
 export function AddToCartButton({
   itemId,
-  vendorId,
   initialQuantity,
   conflictVendorName,
 }: {
   itemId: string;
-  vendorId: string;
   /** Quantity already in cart for this exact item. 0 if not in cart. */
   initialQuantity: number;
   /** Non-null when the cart already has items from a different store. */

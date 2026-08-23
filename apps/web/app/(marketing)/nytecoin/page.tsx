@@ -77,8 +77,8 @@ export default function NytecoinPage() {
               carries no expectation of profit, interest, or appreciation.
             </p>
             <p>
-              It's earned automatically through membership activity and redeemable only for
-              experiences within NYTE's vendor network — that's the whole mechanism, start to
+              It&apos;s earned automatically through membership activity and redeemable only for
+              experiences within NYTE&apos;s vendor network — that&apos;s the whole mechanism, start to
               finish.
             </p>
           </NoticeCard>

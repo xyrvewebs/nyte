@@ -67,7 +67,7 @@ export default async function CartPage({
       {searchParams.checkout === "canceled" && <CartCanceledBanner />}
 
       <div className="mt-10">
-        <CartView rows={rows} vendor={vendor} />
+        <CartView rows={rows} />
       </div>
     </Container>
   );

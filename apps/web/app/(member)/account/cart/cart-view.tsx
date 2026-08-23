@@ -11,13 +11,11 @@ type CartRow = {
   store_items: { id: string; vendor_id: string; name: string; price: number } | null;
 };
 
-type Vendor = { id: string; name: string; category: string | null } | null;
-
 function itemPhotoUrl(itemId: string) {
   return `https://picsum.photos/seed/nyte-item-${itemId.slice(0, 12)}/80/80`;
 }
 
-export function CartView({ rows, vendor }: { rows: CartRow[]; vendor: Vendor }) {
+export function CartView({ rows }: { rows: CartRow[] }) {
   const router = useRouter();
   const [supabase] = useState(() => createClient());
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -243,7 +241,7 @@ export function CartView({ rows, vendor }: { rows: CartRow[]; vendor: Vendor }) 
         {isGift && (
           <div className="border-t border-nyte-border/60 px-5 pb-5 pt-4 space-y-3">
             <div>
-              <label className="mb-1.5 block text-xs text-nyte-muted">Recipient's name</label>
+              <label className="mb-1.5 block text-xs text-nyte-muted">Recipient&apos;s name</label>
               <input
                 type="text"
                 placeholder="Jane Doe"

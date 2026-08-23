@@ -25,7 +25,7 @@ export default async function AdminEntitlementsPage() {
     <Container className="py-16">
       <h1 className="font-display text-2xl text-nyte-offwhite">Tier entitlements</h1>
       <p className="mt-2 text-sm text-nyte-muted">
-        Includes NYTECoin earn rates — they're the <code>nytecoin_multiplier</code> row, not a
+        Includes NYTECoin earn rates — they&apos;re the <code>nytecoin_multiplier</code> row, not a
         separate system.
       </p>
       <div className="mt-4">
