@@ -1,8 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
+import { getDemoRole } from "@/lib/auth/roles";
 import { Container } from "@/components/ui/container";
 import { Card } from "@/components/ui/card";
 import { AdminNav } from "../admin-nav";
 import { EntitlementCell } from "./entitlement-cell";
+import { DEMO_TIER_ENTITLEMENTS } from "@/lib/demo/fixtures";
 
 const TIERS = ["silver", "gold", "platinum", "diamond"] as const;
 const FEATURE_KEYS = [
@@ -14,8 +16,11 @@ const FEATURE_KEYS = [
 ] as const;
 
 export default async function AdminEntitlementsPage() {
+  const isDemo = (await getDemoRole()) === "admin";
   const supabase = await createClient();
-  const { data: entitlements } = await supabase.from("tier_entitlements").select("*");
+  const { data: entitlements } = isDemo
+    ? { data: DEMO_TIER_ENTITLEMENTS }
+    : await supabase.from("tier_entitlements").select("*");
 
   const valueByKey = new Map(
     (entitlements ?? []).map((e) => [`${e.tier}:${e.feature_key}`, e.value])

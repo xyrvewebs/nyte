@@ -1,7 +1,9 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getDemoRole } from "@/lib/auth/roles";
 import { Container } from "@/components/ui/container";
 import { OrderStatusTracker } from "./order-status-tracker";
+import { demoOrderById, demoOrderItemsFor } from "@/lib/demo/fixtures";
 
 export default async function OrderDetailPage({
   params,
@@ -10,12 +12,18 @@ export default async function OrderDetailPage({
   params: { id: string };
   searchParams: { checkout?: string };
 }) {
-  const supabase = await createClient();
+  const isDemo = (await getDemoRole()) === "member";
 
-  const [{ data: order }, { data: items }] = await Promise.all([
-    supabase.from("orders").select("*").eq("id", params.id).maybeSingle(),
-    supabase.from("order_items").select("*").eq("order_id", params.id),
-  ]);
+  const [order, items] = isDemo
+    ? [demoOrderById(params.id), demoOrderItemsFor(params.id)]
+    : await (async () => {
+        const supabase = await createClient();
+        const [{ data: orderRow }, { data: itemsRow }] = await Promise.all([
+          supabase.from("orders").select("*").eq("id", params.id).maybeSingle(),
+          supabase.from("order_items").select("*").eq("order_id", params.id),
+        ]);
+        return [orderRow, itemsRow];
+      })();
 
   if (!order) {
     notFound();
@@ -27,6 +35,7 @@ export default async function OrderDetailPage({
         initialOrder={order}
         items={items ?? []}
         isNewOrder={searchParams.checkout === "success"}
+        disableRealtime={isDemo}
       />
     </Container>
   );

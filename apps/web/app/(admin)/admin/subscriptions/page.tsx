@@ -1,15 +1,20 @@
 import { createClient } from "@/lib/supabase/server";
+import { getDemoRole } from "@/lib/auth/roles";
 import { Container } from "@/components/ui/container";
 import { Card } from "@/components/ui/card";
 import { AdminNav } from "../admin-nav";
 import { CancelSubscriptionButton } from "./cancel-subscription-button";
+import { DEMO_ADMIN_SUBSCRIPTIONS } from "@/lib/demo/fixtures";
 
 export default async function AdminSubscriptionsPage() {
+  const isDemo = (await getDemoRole()) === "admin";
   const supabase = await createClient();
-  const { data: subscriptions } = await supabase
-    .from("subscriptions")
-    .select("*")
-    .order("started_at", { ascending: false });
+  const { data: subscriptions } = isDemo
+    ? { data: DEMO_ADMIN_SUBSCRIPTIONS }
+    : await supabase
+        .from("subscriptions")
+        .select("*")
+        .order("started_at", { ascending: false });
 
   return (
     <Container className="py-16">

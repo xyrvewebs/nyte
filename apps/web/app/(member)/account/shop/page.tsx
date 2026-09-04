@@ -1,7 +1,9 @@
 import { VENDOR_CATEGORIES } from "@nyte/shared";
 import { createClient } from "@/lib/supabase/server";
+import { getDemoRole } from "@/lib/auth/roles";
 import { ShopView } from "./shop-view";
 import type { PublicVendor } from "./types";
+import { DEMO_MEMBER_PROFILE, DEMO_PUBLIC_VENDORS, DEMO_LOCKED_VENDORS, DEMO_RECENTLY_VIEWED } from "@/lib/demo/fixtures";
 
 type LockedVendor = {
   id: string;
@@ -12,6 +14,22 @@ type LockedVendor = {
 };
 
 export default async function ShopPage() {
+  const isDemo = (await getDemoRole()) === "member";
+
+  if (isDemo) {
+    return (
+      <ShopView
+        allVendors={DEMO_PUBLIC_VENDORS}
+        lockedVendors={DEMO_LOCKED_VENDORS}
+        recentlyViewed={DEMO_RECENTLY_VIEWED}
+        currentTier={DEMO_MEMBER_PROFILE.current_tier}
+        city={DEMO_MEMBER_PROFILE.city}
+        displayName={DEMO_MEMBER_PROFILE.display_name}
+        email={DEMO_MEMBER_PROFILE.email}
+      />
+    );
+  }
+
   const supabase = await createClient();
 
   const {

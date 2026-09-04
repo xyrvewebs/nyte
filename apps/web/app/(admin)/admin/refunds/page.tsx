@@ -1,28 +1,33 @@
 import { createClient } from "@/lib/supabase/server";
+import { getDemoRole } from "@/lib/auth/roles";
 import { Container } from "@/components/ui/container";
 import { Card } from "@/components/ui/card";
 import { AdminNav } from "../admin-nav";
 import { GiftLookupForm } from "./gift-lookup-form";
 import { RefundContributionButton } from "./refund-contribution-button";
+import { DEMO_REFUND_GIFT, DEMO_REFUND_CONTRIBUTIONS } from "@/lib/demo/fixtures";
 
 export default async function AdminRefundsPage({
   searchParams,
 }: {
   searchParams: { gift_id?: string };
 }) {
+  const isDemo = (await getDemoRole()) === "admin";
   const giftId = searchParams.gift_id;
   const supabase = await createClient();
 
-  const [{ data: gift }, { data: contributions }] = giftId
-    ? await Promise.all([
-        supabase.from("gifts").select("*").eq("id", giftId).maybeSingle(),
-        supabase
-          .from("contributions")
-          .select("*")
-          .eq("gift_id", giftId)
-          .order("created_at", { ascending: false }),
-      ])
-    : [{ data: null }, { data: null }];
+  const [{ data: gift }, { data: contributions }] = !giftId
+    ? [{ data: null }, { data: null }]
+    : isDemo
+      ? [{ data: DEMO_REFUND_GIFT }, { data: DEMO_REFUND_CONTRIBUTIONS }]
+      : await Promise.all([
+          supabase.from("gifts").select("*").eq("id", giftId).maybeSingle(),
+          supabase
+            .from("contributions")
+            .select("*")
+            .eq("gift_id", giftId)
+            .order("created_at", { ascending: false }),
+        ]);
 
   return (
     <Container className="py-16">

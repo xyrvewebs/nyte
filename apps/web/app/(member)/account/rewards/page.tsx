@@ -1,8 +1,9 @@
 import { createClient } from "@/lib/supabase/server";
-import { getSessionUser } from "@/lib/auth/roles";
+import { getSessionUser, getDemoRole } from "@/lib/auth/roles";
 import { Container } from "@/components/ui/container";
 import { Card } from "@/components/ui/card";
 import { NytecoinCatalog } from "./nytecoin-catalog";
+import { DEMO_MEMBER_PROFILE, DEMO_CATALOG_ITEMS, DEMO_NYTECOIN_LEDGER } from "@/lib/demo/fixtures";
 
 const MULTIPLIERS: Record<string, number> = {
   silver: 1,
@@ -25,29 +26,31 @@ const LEDGER_TYPE_LABEL: Record<string, string> = {
 };
 
 export default async function RewardsPage() {
+  const isDemo = (await getDemoRole()) === "member";
   const user = await getSessionUser();
   const supabase = await createClient();
 
-  const [{ data: profile }, { data: catalogItems }, { data: ledgerEntries }] =
-    await Promise.all([
-      supabase
-        .from("users")
-        .select("current_tier, display_name")
-        .eq("id", user!.id)
-        .single(),
-      supabase
-        .from("nytecoin_catalog_items")
-        .select("*")
-        .eq("active", true)
-        .order("category", { ascending: true })
-        .order("cost_coins", { ascending: true }),
-      supabase
-        .from("nytecoin_ledger")
-        .select("id, type, amount, source_ref, balance_after, created_at")
-        .eq("user_id", user!.id)
-        .order("created_at", { ascending: false })
-        .limit(20),
-    ]);
+  const [{ data: profile }, { data: catalogItems }, { data: ledgerEntries }] = isDemo
+    ? [{ data: DEMO_MEMBER_PROFILE }, { data: DEMO_CATALOG_ITEMS }, { data: DEMO_NYTECOIN_LEDGER }]
+    : await Promise.all([
+        supabase
+          .from("users")
+          .select("current_tier, display_name")
+          .eq("id", user!.id)
+          .single(),
+        supabase
+          .from("nytecoin_catalog_items")
+          .select("*")
+          .eq("active", true)
+          .order("category", { ascending: true })
+          .order("cost_coins", { ascending: true }),
+        supabase
+          .from("nytecoin_ledger")
+          .select("id, type, amount, source_ref, balance_after, created_at")
+          .eq("user_id", user!.id)
+          .order("created_at", { ascending: false })
+          .limit(20),
+      ]);
 
   const balance = ledgerEntries?.[0]?.balance_after ?? 0;
   const tier = profile?.current_tier ?? null;

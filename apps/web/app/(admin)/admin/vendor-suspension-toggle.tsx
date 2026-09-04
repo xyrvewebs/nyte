@@ -7,15 +7,25 @@ import { Button } from "@/components/ui/button";
 
 type Vendor = Database["public"]["Tables"]["vendors"]["Row"];
 
-export function VendorSuspensionToggle({ vendor }: { vendor: Vendor }) {
+export function VendorSuspensionToggle({
+  vendor,
+  isDemoMode = false,
+}: {
+  vendor: Vendor;
+  isDemoMode?: boolean;
+}) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const suspended = vendor.suspended_at !== null;
 
   async function toggle() {
-    setLoading(true);
     setError(null);
+    if (isDemoMode) {
+      setError("Demo mode — not wired to a backend.");
+      return;
+    }
+    setLoading(true);
     try {
       const res = await fetch("/api/admin/vendor-suspension", {
         method: "POST",

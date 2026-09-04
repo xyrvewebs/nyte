@@ -1,15 +1,20 @@
 import { createClient } from "@/lib/supabase/server";
+import { getDemoRole } from "@/lib/auth/roles";
 import { Container } from "@/components/ui/container";
 import { Card } from "@/components/ui/card";
 import { AdminNav } from "../admin-nav";
 import { ResolveDisputeForm } from "./resolve-dispute-form";
+import { DEMO_DISPUTES } from "@/lib/demo/fixtures";
 
 export default async function AdminDisputesPage() {
+  const isDemo = (await getDemoRole()) === "admin";
   const supabase = await createClient();
-  const { data: disputes } = await supabase
-    .from("disputes")
-    .select("*")
-    .order("created_at", { ascending: false });
+  const { data: disputes } = isDemo
+    ? { data: DEMO_DISPUTES }
+    : await supabase
+        .from("disputes")
+        .select("*")
+        .order("created_at", { ascending: false });
 
   const open = (disputes ?? []).filter((d) => d.status === "open" || d.status === "investigating");
   const closed = (disputes ?? []).filter((d) => d.status === "resolved" || d.status === "rejected");

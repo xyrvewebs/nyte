@@ -32,6 +32,33 @@ export default function SignInPage() {
             </Link>
           </p>
         </Card>
+
+        <div className="mt-6 rounded-card border border-nyte-border bg-nyte-surface-raised p-5 text-center">
+          <p className="text-xs uppercase tracking-wider text-nyte-muted">Or just look around</p>
+          <p className="mt-2 text-xs text-nyte-muted">
+            No account needed — browse the product with sample data.
+          </p>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <Link
+              href="/api/demo?role=member"
+              className="rounded-chip border border-nyte-border px-4 py-2 text-xs font-medium text-nyte-offwhite transition-colors duration-snap hover:border-nyte-gold hover:text-nyte-gold"
+            >
+              View as Member
+            </Link>
+            <Link
+              href="/api/demo?role=vendor"
+              className="rounded-chip border border-nyte-border px-4 py-2 text-xs font-medium text-nyte-offwhite transition-colors duration-snap hover:border-nyte-gold hover:text-nyte-gold"
+            >
+              View as Vendor
+            </Link>
+            <Link
+              href="/api/demo?role=admin"
+              className="rounded-chip border border-nyte-border px-4 py-2 text-xs font-medium text-nyte-offwhite transition-colors duration-snap hover:border-nyte-gold hover:text-nyte-gold"
+            >
+              View as Admin
+            </Link>
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { getSessionUser } from "@/lib/auth/roles";
+import { getSessionUser, getDemoRole } from "@/lib/auth/roles";
 import { Container } from "@/components/ui/container";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,17 @@ import { VendorAnalytics } from "./vendor-analytics";
 import { UpcomingBookings } from "./upcoming-bookings";
 import { StoreItemsManager } from "./store-items-manager";
 import { OrdersPanel } from "./orders-panel";
+import {
+  DEMO_VENDOR_ROW,
+  DEMO_VENDOR_STAFF,
+  DEMO_PENDING_INVITES,
+  DEMO_PAYOUTS,
+  DEMO_VENDOR_OFFERS,
+  DEMO_BOOKINGS,
+  DEMO_STORE_ITEMS,
+  DEMO_ORDERS,
+  DEMO_VENDOR_ID,
+} from "@/lib/demo/fixtures";
 
 const KYB_BANNER: Record<string, { tone: "notice" | "default"; text: string }> = {
   pending: {
@@ -27,6 +38,45 @@ const KYB_BANNER: Record<string, { tone: "notice" | "default"; text: string }> =
 };
 
 export default async function VendorDashboard() {
+  const isDemo = (await getDemoRole()) === "vendor";
+
+  if (isDemo) {
+    const vendor = DEMO_VENDOR_ROW;
+    const upcomingBookings = DEMO_BOOKINGS.filter(
+      (b) => b.vendor_id === DEMO_VENDOR_ID && ["requested", "confirmed"].includes(b.status)
+    );
+    const orders = DEMO_ORDERS.filter(
+      (o) => o.vendor_id === DEMO_VENDOR_ID && ["paid", "preparing", "ready"].includes(o.status)
+    );
+
+    return (
+      <Container className="py-16">
+        <div className="flex items-center justify-between">
+          <h1 className="font-display text-2xl text-nyte-offwhite">Vendor dashboard</h1>
+          <Button href="/vendor/redeem" size="sm">
+            Scan to redeem
+          </Button>
+        </div>
+
+        <div className="mt-8 grid gap-8 lg:grid-cols-3">
+          <div className="space-y-6 lg:col-span-2">
+            <VendorProfileEditor vendor={vendor} />
+          </div>
+
+          <div className="space-y-6">
+            <UpcomingBookings bookings={upcomingBookings} />
+            <OrdersPanel orders={orders} />
+            <StoreItemsManager items={DEMO_STORE_ITEMS} />
+            <PayoutsPanel vendor={vendor} payouts={DEMO_PAYOUTS} />
+            <OffersManager offers={DEMO_VENDOR_OFFERS} />
+            <VendorAnalytics />
+            <StaffManager staff={DEMO_VENDOR_STAFF} pendingInvites={DEMO_PENDING_INVITES} />
+          </div>
+        </div>
+      </Container>
+    );
+  }
+
   const user = await getSessionUser();
   const supabase = await createClient();
 

@@ -1,14 +1,46 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import type { User } from "@supabase/supabase-js";
 import type { AppRole } from "@nyte/shared";
 import { createClient } from "@/lib/supabase/server";
 import { withTimeout } from "@/lib/with-timeout";
+
+const DEMO_ROLES = ["member", "vendor", "admin"] as const;
+export type DemoRole = (typeof DEMO_ROLES)[number];
+export const DEMO_COOKIE = "nyte_demo_role";
+
+/**
+ * Reads the demo-mode cookie (see /api/demo) — a fake session used only when
+ * Supabase itself is unreachable/disconnected, so the gated dashboards can
+ * still be browsed off fixture data. Never grants access to anything real;
+ * it only ever gets consulted when there's no real Supabase session.
+ */
+export async function getDemoRole(): Promise<DemoRole | null> {
+  const store = await cookies();
+  const value = store.get(DEMO_COOKIE)?.value;
+  return (DEMO_ROLES as readonly string[]).includes(value ?? "") ? (value as DemoRole) : null;
+}
+
+function buildDemoUser(role: DemoRole): User {
+  return {
+    id: `demo-${role}`,
+    app_metadata: {},
+    user_metadata: {},
+    aud: "authenticated",
+    created_at: new Date(0).toISOString(),
+    email: `demo-${role}@nyte.dev`,
+  };
+}
 
 export async function getSessionUser() {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  return user;
+  if (user) return user;
+
+  const demoRole = await getDemoRole();
+  return demoRole ? buildDemoUser(demoRole) : null;
 }
 
 /**
@@ -23,6 +55,9 @@ export async function getSessionUserFast(timeoutMs = 2000) {
 }
 
 export async function getUserRoles(userId: string): Promise<AppRole[]> {
+  if (userId.startsWith("demo-")) {
+    return [userId.slice("demo-".length) as AppRole];
+  }
   const supabase = await createClient();
   const { data, error } = await supabase.from("user_roles").select("role").eq("user_id", userId);
   if (error) throw error;
@@ -53,7 +88,10 @@ export async function requireSession() {
  * For API route handlers: validates the JWT server-side (getUser, not just
  * cookie-trusting getSession), then returns { user, session } so the caller
  * can forward session.access_token to Edge Functions. Returns null when the
- * JWT is missing or invalid.
+ * JWT is missing or invalid. Deliberately not demo-aware — these routes call
+ * real Edge Functions, so a demo user correctly gets a 401 here rather than
+ * a fake success; routes that only fetch display data for the dashboards
+ * (e.g. vendor-analytics) check getDemoRole() themselves before this.
  */
 export async function requireApiAuth() {
   const supabase = await createClient();

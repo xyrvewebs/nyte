@@ -1,9 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
-import { getSessionUser } from "@/lib/auth/roles";
+import { getSessionUser, getDemoRole } from "@/lib/auth/roles";
 import { Container } from "@/components/ui/container";
 import { Card } from "@/components/ui/card";
 import { BookingForm } from "./booking-form";
 import { BookingsList } from "../bookings-list";
+import { DEMO_PUBLIC_VENDORS, DEMO_BOOKINGS, DEMO_VENUES_BY_ID } from "@/lib/demo/fixtures";
 
 const COMING_SOON: { type: string; label: string }[] = [
   { type: "transport", label: "Transportation" },
@@ -12,24 +13,35 @@ const COMING_SOON: { type: string; label: string }[] = [
 ];
 
 export default async function BookPage() {
+  const isDemo = (await getDemoRole()) === "member";
   const user = await getSessionUser();
   const supabase = await createClient();
 
-  const { data: vendors } = await supabase
-    .schema("app")
-    .rpc("list_public_vendors", { p_category: "restaurant" });
+  const vendors = isDemo
+    ? DEMO_PUBLIC_VENDORS.filter((v) => v.category === "restaurant")
+    : (
+        await supabase.schema("app").rpc("list_public_vendors", { p_category: "restaurant" })
+      ).data;
 
-  const { data: bookings } = await supabase
-    .from("bookings")
-    .select("*")
-    .eq("user_id", user!.id)
-    .order("scheduled_for", { ascending: false });
+  const bookings = isDemo
+    ? DEMO_BOOKINGS
+    : (
+        await supabase
+          .from("bookings")
+          .select("*")
+          .eq("user_id", user!.id)
+          .order("scheduled_for", { ascending: false })
+      ).data;
 
-  const vendorIds = Array.from(new Set((bookings ?? []).map((b) => b.vendor_id)));
-  const { data: vendorRows } = vendorIds.length
-    ? await supabase.from("vendors").select("id, name").in("id", vendorIds)
-    : { data: [] as { id: string; name: string }[] };
-  const vendorsById = new Map((vendorRows ?? []).map((v) => [v.id, v]));
+  const vendorsById = isDemo
+    ? new Map(DEMO_VENUES_BY_ID.map((v) => [v.id, v]))
+    : await (async () => {
+        const vendorIds = Array.from(new Set((bookings ?? []).map((b) => b.vendor_id)));
+        const { data: vendorRows } = vendorIds.length
+          ? await supabase.from("vendors").select("id, name").in("id", vendorIds)
+          : { data: [] as { id: string; name: string }[] };
+        return new Map((vendorRows ?? []).map((v) => [v.id, v]));
+      })();
 
   return (
     <Container size="narrow" className="py-16">

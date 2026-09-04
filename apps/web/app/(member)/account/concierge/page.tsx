@@ -1,31 +1,41 @@
 import { createClient } from "@/lib/supabase/server";
-import { getSessionUser } from "@/lib/auth/roles";
+import { getSessionUser, getDemoRole } from "@/lib/auth/roles";
 import { Container } from "@/components/ui/container";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ConciergeRequestForm } from "./concierge-request-form";
 import { ConciergeRequestsList } from "./concierge-requests-list";
+import { DEMO_MEMBER_PROFILE, DEMO_CONCIERGE_REQUESTS } from "@/lib/demo/fixtures";
 
 export default async function ConciergePage() {
+  const isDemo = (await getDemoRole()) === "member";
   const user = await getSessionUser();
   const supabase = await createClient();
 
-  const { data: profile } = await supabase
-    .from("users")
-    .select("current_tier")
-    .eq("id", user!.id)
-    .single();
+  const profile = isDemo
+    ? DEMO_MEMBER_PROFILE
+    : (
+        await supabase
+          .from("users")
+          .select("current_tier")
+          .eq("id", user!.id)
+          .single()
+      ).data;
 
   const currentTier = profile?.current_tier ?? null;
 
-  const { data: entitlement } = currentTier
-    ? await supabase
-        .from("tier_entitlements")
-        .select("value")
-        .eq("tier", currentTier)
-        .eq("feature_key", "concierge_access")
-        .maybeSingle()
-    : { data: null };
+  const entitlement = isDemo
+    ? { value: true }
+    : (
+        currentTier
+          ? await supabase
+              .from("tier_entitlements")
+              .select("value")
+              .eq("tier", currentTier)
+              .eq("feature_key", "concierge_access")
+              .maybeSingle()
+          : { data: null }
+      ).data;
 
   const hasAccess = entitlement?.value === true;
 
@@ -45,11 +55,15 @@ export default async function ConciergePage() {
     );
   }
 
-  const { data: requests } = await supabase
-    .from("concierge_requests")
-    .select("*")
-    .eq("user_id", user!.id)
-    .order("created_at", { ascending: false });
+  const requests = isDemo
+    ? DEMO_CONCIERGE_REQUESTS
+    : (
+        await supabase
+          .from("concierge_requests")
+          .select("*")
+          .eq("user_id", user!.id)
+          .order("created_at", { ascending: false })
+      ).data;
 
   return (
     <Container size="narrow" className="py-16">

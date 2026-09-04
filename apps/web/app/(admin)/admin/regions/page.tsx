@@ -1,15 +1,20 @@
 import { createClient } from "@/lib/supabase/server";
+import { getDemoRole } from "@/lib/auth/roles";
 import { Container } from "@/components/ui/container";
 import { Card } from "@/components/ui/card";
 import { AdminNav } from "../admin-nav";
 import { RegionForm } from "./region-form";
+import { DEMO_REGIONS } from "@/lib/demo/fixtures";
 
 export default async function AdminRegionsPage() {
+  const isDemo = (await getDemoRole()) === "admin";
   const supabase = await createClient();
-  const { data: regions } = await supabase
-    .from("regions")
-    .select("*")
-    .order("name", { ascending: true });
+  const { data: regions } = isDemo
+    ? { data: DEMO_REGIONS }
+    : await supabase
+        .from("regions")
+        .select("*")
+        .order("name", { ascending: true });
 
   return (
     <Container size="narrow" className="py-16">

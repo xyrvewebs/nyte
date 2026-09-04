@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { getSessionUser } from "@/lib/auth/roles";
+import { getSessionUser, getDemoRole } from "@/lib/auth/roles";
 import { Container } from "@/components/ui/container";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,7 @@ import { SignOutButton } from "@/components/sign-out-button";
 import { ManageBillingLink } from "../manage-billing-link";
 import { CancelControl } from "../cancel-control";
 import { ProfileForm } from "./profile-form";
+import { DEMO_MEMBER_PROFILE, DEMO_SUBSCRIPTION } from "@/lib/demo/fixtures";
 
 const TIER_LABEL: Record<string, string> = {
   silver: "Silver",
@@ -16,24 +17,27 @@ const TIER_LABEL: Record<string, string> = {
 };
 
 export default async function SettingsPage() {
+  const isDemo = (await getDemoRole()) === "member";
   const user = await getSessionUser();
   const supabase = await createClient();
 
-  const [{ data: profile }, { data: subscription }] = await Promise.all([
-    supabase
-      .from("users")
-      .select("display_name, email, phone, city, current_tier, kyc_status")
-      .eq("id", user!.id)
-      .single(),
-    supabase
-      .from("subscriptions")
-      .select("*")
-      .eq("user_id", user!.id)
-      .in("status", ["active", "trialing", "past_due"])
-      .order("started_at", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
-  ]);
+  const [{ data: profile }, { data: subscription }] = isDemo
+    ? [{ data: DEMO_MEMBER_PROFILE }, { data: DEMO_SUBSCRIPTION }]
+    : await Promise.all([
+        supabase
+          .from("users")
+          .select("display_name, email, phone, city, current_tier, kyc_status")
+          .eq("id", user!.id)
+          .single(),
+        supabase
+          .from("subscriptions")
+          .select("*")
+          .eq("user_id", user!.id)
+          .in("status", ["active", "trialing", "past_due"])
+          .order("started_at", { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+      ]);
 
   const tier = profile?.current_tier ?? null;
   const periodEnd = subscription?.current_period_end

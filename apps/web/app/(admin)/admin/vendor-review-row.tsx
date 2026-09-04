@@ -7,13 +7,23 @@ import { Button } from "@/components/ui/button";
 
 type Vendor = Database["public"]["Tables"]["vendors"]["Row"];
 
-export function VendorReviewRow({ vendor }: { vendor: Vendor }) {
+export function VendorReviewRow({
+  vendor,
+  isDemoMode = false,
+}: {
+  vendor: Vendor;
+  isDemoMode?: boolean;
+}) {
   const router = useRouter();
   const [loading, setLoading] = useState<"verified" | "rejected" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function review(decision: "verified" | "rejected") {
     setError(null);
+    if (isDemoMode) {
+      setError("Demo mode — not wired to a backend.");
+      return;
+    }
     setLoading(decision);
     try {
       const res = await fetch("/api/admin/vendor-review", {

@@ -1,36 +1,44 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { getSessionUser } from "@/lib/auth/roles";
+import { getSessionUser, getDemoRole } from "@/lib/auth/roles";
 import { Container } from "@/components/ui/container";
 import { CartView } from "./cart-view";
 import { CartCanceledBanner } from "./cart-canceled-banner";
+import { DEMO_CART_ROWS, DEMO_CART_VENDOR } from "@/lib/demo/fixtures";
 
 export default async function CartPage({
   searchParams,
 }: {
   searchParams: { checkout?: string };
 }) {
+  const isDemo = (await getDemoRole()) === "member";
   const user = await getSessionUser();
   const supabase = await createClient();
-
-  const { data: cartRows } = await supabase
-    .from("cart_items")
-    .select("id, quantity, store_items(id, vendor_id, name, price)")
-    .eq("user_id", user!.id)
-    .order("created_at", { ascending: true });
 
   type CartRow = {
     id: string;
     quantity: number;
     store_items: { id: string; vendor_id: string; name: string; price: number } | null;
   };
-  const rows = (cartRows ?? []) as unknown as CartRow[];
+
+  const rows: CartRow[] = isDemo
+    ? DEMO_CART_ROWS
+    : (
+        ((
+          await supabase
+            .from("cart_items")
+            .select("id, quantity, store_items(id, vendor_id, name, price)")
+            .eq("user_id", user!.id)
+            .order("created_at", { ascending: true })
+        ).data ?? []) as unknown as CartRow[]
+      );
   const vendorId = rows[0]?.store_items?.vendor_id ?? null;
 
-  const { data: vendorRows } = vendorId
-    ? await supabase.schema("app").rpc("get_public_vendor", { p_vendor_id: vendorId })
-    : { data: null };
-  const vendor = vendorRows?.[0] ?? null;
+  const vendor = isDemo
+    ? (vendorId ? DEMO_CART_VENDOR : null)
+    : (vendorId
+        ? (await supabase.schema("app").rpc("get_public_vendor", { p_vendor_id: vendorId })).data?.[0]
+        : null) ?? null;
 
   return (
     <Container size="narrow" className="py-16">

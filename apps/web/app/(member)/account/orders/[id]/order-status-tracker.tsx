@@ -29,10 +29,13 @@ export function OrderStatusTracker({
   initialOrder,
   items,
   isNewOrder = false,
+  disableRealtime = false,
 }: {
   initialOrder: Order;
   items: OrderItem[];
   isNewOrder?: boolean;
+  /** Demo mode has nothing real to subscribe to. */
+  disableRealtime?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -48,6 +51,8 @@ export function OrderStatusTracker({
   const currentStepIndex = STATUS_STEPS.indexOf(status);
 
   useEffect(() => {
+    if (disableRealtime) return;
+
     const supabase = createClient();
     const channel = supabase
       .channel(`order:${initialOrder.id}`)
@@ -70,7 +75,7 @@ export function OrderStatusTracker({
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [initialOrder.id]);
+  }, [initialOrder.id, disableRealtime]);
 
   return (
     <Card elevated className="animate-fade-up">

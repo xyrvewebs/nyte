@@ -1,15 +1,20 @@
 import { createClient } from "@/lib/supabase/server";
+import { getDemoRole } from "@/lib/auth/roles";
 import { Container } from "@/components/ui/container";
 import { Card } from "@/components/ui/card";
 import { AdminNav } from "../admin-nav";
 import { LeadStatusSelect } from "./lead-status-select";
+import { DEMO_VENDOR_LEADS, DEMO_GIFT_WAITLIST } from "@/lib/demo/fixtures";
 
 export default async function AdminLeadsPage() {
+  const isDemo = (await getDemoRole()) === "admin";
   const supabase = await createClient();
-  const [{ data: leads }, { data: waitlist }] = await Promise.all([
-    supabase.from("vendor_leads").select("*").order("created_at", { ascending: false }),
-    supabase.from("gift_waitlist").select("*").order("created_at", { ascending: false }),
-  ]);
+  const [{ data: leads }, { data: waitlist }] = isDemo
+    ? [{ data: DEMO_VENDOR_LEADS }, { data: DEMO_GIFT_WAITLIST }]
+    : await Promise.all([
+        supabase.from("vendor_leads").select("*").order("created_at", { ascending: false }),
+        supabase.from("gift_waitlist").select("*").order("created_at", { ascending: false }),
+      ]);
 
   return (
     <Container className="py-16">

@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { getSessionUser } from "@/lib/auth/roles";
+import { getSessionUser, getDemoRole } from "@/lib/auth/roles";
 import { Container } from "@/components/ui/container";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import type { Database } from "@nyte/shared";
 import { CopyLinkButton } from "./copy-link-button";
+import { DEMO_GIFTS } from "@/lib/demo/fixtures";
 
 type Gift = Database["public"]["Tables"]["gifts"]["Row"];
 
@@ -40,14 +41,19 @@ function fmt(amount: number, currency: string) {
 }
 
 export default async function GiftsPage() {
+  const isDemo = (await getDemoRole()) === "member";
   const user = await getSessionUser();
   const supabase = await createClient();
 
-  const { data: gifts } = await supabase
-    .from("gifts")
-    .select("*")
-    .or(`organizer_id.eq.${user!.id},recipient_id.eq.${user!.id}`)
-    .order("created_at", { ascending: false });
+  const gifts = isDemo
+    ? DEMO_GIFTS
+    : (
+        await supabase
+          .from("gifts")
+          .select("*")
+          .or(`organizer_id.eq.${user!.id},recipient_id.eq.${user!.id}`)
+          .order("created_at", { ascending: false })
+      ).data;
 
   const sent = (gifts ?? []).filter((g) => g.organizer_id === user!.id);
   const received = (gifts ?? []).filter(

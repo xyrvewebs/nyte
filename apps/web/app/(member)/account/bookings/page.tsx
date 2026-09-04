@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { getSessionUser } from "@/lib/auth/roles";
+import { getSessionUser, getDemoRole } from "@/lib/auth/roles";
 import { Container } from "@/components/ui/container";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { Database } from "@nyte/shared";
+import { DEMO_BOOKINGS, DEMO_VENUES_BY_ID } from "@/lib/demo/fixtures";
 
 type Booking = Database["public"]["Tables"]["bookings"]["Row"];
 
@@ -46,23 +47,32 @@ function fmt(date: string) {
 }
 
 export default async function BookingsPage() {
+  const isDemo = (await getDemoRole()) === "member";
   const user = await getSessionUser();
   const supabase = await createClient();
 
-  const { data: bookings } = await supabase
-    .from("bookings")
-    .select("*")
-    .eq("user_id", user!.id)
-    .order("scheduled_for", { ascending: false });
+  const bookings = isDemo
+    ? DEMO_BOOKINGS
+    : (
+        await supabase
+          .from("bookings")
+          .select("*")
+          .eq("user_id", user!.id)
+          .order("scheduled_for", { ascending: false })
+      ).data;
 
-  const vendorIds = [...new Set((bookings ?? []).map((b) => b.vendor_id).filter(Boolean))];
   const vendorMap = new Map<string, string>();
-  if (vendorIds.length > 0) {
-    const { data: vendors } = await supabase
-      .from("vendors")
-      .select("id, name")
-      .in("id", vendorIds as string[]);
-    (vendors ?? []).forEach((v) => vendorMap.set(v.id, v.name));
+  if (isDemo) {
+    DEMO_VENUES_BY_ID.forEach((v) => vendorMap.set(v.id, v.name));
+  } else {
+    const vendorIds = [...new Set((bookings ?? []).map((b) => b.vendor_id).filter(Boolean))];
+    if (vendorIds.length > 0) {
+      const { data: vendors } = await supabase
+        .from("vendors")
+        .select("id, name")
+        .in("id", vendorIds as string[]);
+      (vendors ?? []).forEach((v) => vendorMap.set(v.id, v.name));
+    }
   }
 
   const upcoming = (bookings ?? []).filter(

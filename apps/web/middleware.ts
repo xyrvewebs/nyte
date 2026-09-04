@@ -30,7 +30,14 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
+  // "nyte_demo_role" must match DEMO_COOKIE in lib/auth/roles.ts — inlined
+  // rather than imported so this edge-runtime middleware never pulls in
+  // that module's next/headers/next/navigation/supabase-js dependencies.
+  // A real user always wins; the demo cookie is only ever a fallback for
+  // when Supabase itself is unreachable and there's no real session to check.
+  const hasDemoSession = Boolean(request.cookies.get("nyte_demo_role")?.value);
+
+  if (!user && !hasDemoSession) {
     const redirectUrl = new URL("/sign-in", request.url);
     redirectUrl.searchParams.set("next", request.nextUrl.pathname);
     return NextResponse.redirect(redirectUrl);

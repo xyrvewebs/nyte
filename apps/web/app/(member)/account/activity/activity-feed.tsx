@@ -68,7 +68,14 @@ function groupByDate(notifications: Notification[]): { date: string; items: Noti
   return Array.from(groups.entries()).map(([date, items]) => ({ date, items }));
 }
 
-export function ActivityFeed({ initialNotifications }: { initialNotifications: Notification[] }) {
+export function ActivityFeed({
+  initialNotifications,
+  disableRealtime = false,
+}: {
+  initialNotifications: Notification[];
+  /** Demo mode has nothing real to subscribe to. */
+  disableRealtime?: boolean;
+}) {
   const [notifications, setNotifications] = useState(initialNotifications);
   const [, startTransition] = useTransition();
   const supabase = createClient();
@@ -77,6 +84,8 @@ export function ActivityFeed({ initialNotifications }: { initialNotifications: N
 
   // Realtime: prepend new notifications
   useEffect(() => {
+    if (disableRealtime) return;
+
     const channel = supabase
       .channel("activity:feed")
       .on<Notification>(
@@ -100,7 +109,8 @@ export function ActivityFeed({ initialNotifications }: { initialNotifications: N
     return () => {
       supabase.removeChannel(channel);
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [disableRealtime]);
 
   async function markAllRead() {
     startTransition(() => {

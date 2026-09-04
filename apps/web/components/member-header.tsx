@@ -42,12 +42,14 @@ export function MemberHeader({
   cartCount,
   coinBalance,
   unreadNotifications,
+  isDemoMode = false,
 }: {
   displayName: string | null;
   email: string | null;
   cartCount: number;
   coinBalance: number;
   unreadNotifications: number;
+  isDemoMode?: boolean;
 }) {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -80,6 +82,15 @@ export function MemberHeader({
           >
             NYTE
           </Link>
+
+          {isDemoMode && (
+            <a
+              href="/api/demo/exit"
+              className="hidden items-center gap-1.5 rounded-chip border border-nyte-gold/30 bg-nyte-gold/8 px-2.5 py-1 text-[11px] font-medium text-nyte-gold transition-colors hover:bg-nyte-gold/15 sm:inline-flex"
+            >
+              Demo mode · Exit
+            </a>
+          )}
 
           {/* Desktop nav */}
           <nav className="hidden items-center gap-1 lg:flex" aria-label="Member navigation">

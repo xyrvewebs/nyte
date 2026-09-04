@@ -1,0 +1,117 @@
+import { test, expect, type Page } from "@playwright/test";
+
+// Demo mode exists precisely so these gated dashboards can be browsed with
+// zero Supabase — unlike everything else behind requireSession()/requireRole()
+// this session, it's fully click-testable.
+
+async function enterDemo(page: Page, role: "member" | "vendor" | "admin") {
+  await page.goto(`/api/demo?role=${role}`);
+}
+
+test.describe("demo mode entry/exit", () => {
+  test("sign-in page offers all three demo roles", async ({ page }) => {
+    await page.goto("/sign-in");
+    await expect(page.getByRole("link", { name: "View as Member" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "View as Vendor" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "View as Admin" })).toBeVisible();
+  });
+
+  test("an invalid role redirects to sign-in instead of setting a cookie", async ({ page }) => {
+    await page.goto("/api/demo?role=nonsense");
+    await expect(page).toHaveURL(/\/sign-in$/);
+  });
+
+  test("exit clears the cookie and re-gates the dashboards", async ({ page }) => {
+    await enterDemo(page, "member");
+    await expect(page).toHaveURL(/\/account$/);
+
+    await page.getByRole("link", { name: "Demo mode · Exit" }).click();
+    await expect(page).toHaveURL(/\/$/);
+
+    await page.goto("/account");
+    await expect(page).toHaveURL(/\/sign-in\?next=%2Faccount/);
+  });
+});
+
+test.describe("demo mode — member", () => {
+  test.beforeEach(async ({ page }) => {
+    await enterDemo(page, "member");
+  });
+
+  test("account hub renders fixture data with the demo badge", async ({ page }) => {
+    await expect(page).toHaveURL(/\/account$/);
+    await expect(page.getByText("Demo mode · Exit")).toBeVisible();
+    await expect(page.getByText("Alex Rivera")).toBeVisible();
+    await expect(page.getByText(/3,120/).first()).toBeVisible();
+  });
+
+  for (const path of [
+    "/account/shop",
+    "/account/rewards",
+    "/account/activity",
+    "/account/book",
+    "/account/bookings",
+    "/account/cart",
+    "/account/concierge",
+    "/account/gifts",
+    "/account/orders",
+    "/account/settings",
+  ]) {
+    test(`${path} renders without erroring`, async ({ page }) => {
+      const response = await page.goto(path);
+      expect(response?.status()).toBe(200);
+      await expect(page.locator("body")).not.toContainText("Application error");
+    });
+  }
+
+  test("order detail page resolves a fixture order", async ({ page }) => {
+    await page.goto("/account/orders");
+    await page.getByRole("link").filter({ hasText: "The Aerie Rooftop" }).first().click();
+    await expect(page).toHaveURL(/\/account\/orders\/demo-order-/);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  });
+});
+
+test.describe("demo mode — vendor", () => {
+  test("vendor dashboard renders every panel with fixture data", async ({ page }) => {
+    await enterDemo(page, "vendor");
+    await expect(page).toHaveURL(/\/vendor$/);
+    await expect(page.getByRole("textbox", { name: "Venue name" })).toHaveValue("The Aerie Rooftop");
+    await expect(page.getByText("Scan to redeem")).toBeVisible();
+
+    // Analytics fetches via /api/vendor-analytics client-side — wait for it.
+    await expect(page.getByText("128", { exact: true })).toBeVisible({ timeout: 10_000 });
+  });
+});
+
+test.describe("demo mode — admin", () => {
+  test.beforeEach(async ({ page }) => {
+    await enterDemo(page, "admin");
+  });
+
+  test("admin console lists pending and verified vendors", async ({ page }) => {
+    await expect(page).toHaveURL(/\/admin$/);
+    await expect(page.getByText("Nocturne Lounge")).toBeVisible();
+    await expect(page.getByText("The Aerie Rooftop")).toBeVisible();
+  });
+
+  test("approve action shows the demo notice instead of calling the API", async ({ page }) => {
+    await page.getByRole("button", { name: "Approve" }).first().click();
+    await expect(page.getByText("Demo mode — not wired to a backend.")).toBeVisible();
+  });
+
+  for (const path of [
+    "/admin/disputes",
+    "/admin/entitlements",
+    "/admin/leads",
+    "/admin/refunds",
+    "/admin/regions",
+    "/admin/subscriptions",
+  ]) {
+    test(`${path} renders without erroring`, async ({ page }) => {
+      const response = await page.goto(path);
+      expect(response?.status()).toBe(200);
+      await expect(page.locator("body")).not.toContainText("Application error");
+    });
+  }
+});
