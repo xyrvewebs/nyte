@@ -4,6 +4,18 @@ import { Button } from "@/components/ui/button";
 import { Badge, RatingBadge } from "@/components/ui/badge";
 import { TierBadge } from "@/components/ui/tier-badge";
 import { StoreImage } from "@/components/ui/store-image";
+import { KpiTile } from "@/components/watermelon/kpi-tile";
+import { DiscreteTabs } from "@/components/watermelon/discrete-tabs";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/watermelon/table";
+import { ConciergeIcon, ReservationIcon, RewardsIcon, DiscountIcon } from "@/components/icons/bundle-icons";
 
 function SectionHeader({ title, description }: { title: string; description: string }) {
   return (
@@ -28,6 +40,12 @@ const RADII = [
   { name: "chip", className: "rounded-chip", label: "Pills / badges / buttons" },
   { name: "card", className: "rounded-card", label: "Standard card" },
   { name: "card-lg", className: "rounded-card-lg", label: "Elevated / focal card" },
+];
+
+const FIXTURE_ORDERS = [
+  { id: "ORD-1042", customer: "Maya Chen", status: "Fulfilled" as const, amount: "$128.00" },
+  { id: "ORD-1041", customer: "Noah Grant", status: "Preparing" as const, amount: "$64.00" },
+  { id: "ORD-1039", customer: "Amara Lewis", status: "Fulfilled" as const, amount: "$220.00" },
 ];
 
 export default function StyleguidePage() {
@@ -199,6 +217,84 @@ export default function StyleguidePage() {
               <p className="mt-2 text-xs text-nyte-muted">store with a rating overlay</p>
             </div>
           </div>
+        </section>
+
+        {/* Dashboard primitives — new, not yet wired into any real page */}
+        <section>
+          <SectionHeader
+            title="Dashboard primitives"
+            description="Table / Tabs / KPI tile — modeling the member/vendor/admin revamp"
+          />
+          <p className="mt-2 text-xs text-nyte-muted">
+            Fixture data only — proving these render and behave correctly before they get wired
+            into the real (gated) dashboards, which can&apos;t be visually tested until Supabase
+            reconnects.
+          </p>
+
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <KpiTile
+              icon={<ReservationIcon className="h-5 w-5" />}
+              value="128"
+              label="Redemptions (30d)"
+              trend={{ direction: "up", value: "12%" }}
+            />
+            <KpiTile
+              icon={<DiscountIcon className="h-5 w-5" />}
+              value="$4,280"
+              label="Drawdown"
+              trend={{ direction: "down", value: "4%" }}
+            />
+            <KpiTile icon={<RewardsIcon className="h-5 w-5" />} value="342" label="Unique visitors" />
+            <KpiTile icon={<ConciergeIcon className="h-5 w-5" />} value="87" label="Repeat visitors" />
+          </div>
+
+          <div className="mt-10">
+            <DiscreteTabs
+              tabs={[
+                { id: "open", label: "Open", icon: <span className="text-lg">●</span>, activeColor: "text-nyte-gold" },
+                { id: "resolved", label: "Resolved", icon: <span className="text-lg">✓</span>, activeColor: "text-nyte-gold" },
+                { id: "all", label: "All", icon: <span className="text-lg">≡</span>, activeColor: "text-nyte-gold" },
+              ]}
+            />
+          </div>
+
+          <div className="mt-10 overflow-hidden rounded-card-lg border border-nyte-border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Order</TableHead>
+                  <TableHead>Customer</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Amount</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {FIXTURE_ORDERS.map((order) => (
+                  <TableRow key={order.id}>
+                    <TableCell className="font-medium">{order.id}</TableCell>
+                    <TableCell>{order.customer}</TableCell>
+                    <TableCell>
+                      <Badge variant={order.status === "Fulfilled" ? "promo" : "neutral"}>
+                        {order.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{order.amount}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+              <TableFooter>
+                <TableRow>
+                  <TableCell colSpan={3}>Total</TableCell>
+                  <TableCell className="text-right font-semibold">$412.00</TableCell>
+                </TableRow>
+              </TableFooter>
+            </Table>
+          </div>
+
+          <p className="mt-4 text-xs text-nyte-muted">
+            The breadcrumb step-trail, the morphing accordion, and the expandable card are already
+            proven live on /on-the-town and the home page&apos;s city strip.
+          </p>
         </section>
       </div>
     </Container>
