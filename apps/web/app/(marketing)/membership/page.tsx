@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUserFast } from "@/lib/auth/roles";
 import { withTimeout } from "@/lib/with-timeout";
+import { DEMO_TIER_ENTITLEMENTS } from "@/lib/demo/fixtures";
 import { PageHero } from "@/components/marketing/page-hero";
 import { Container } from "@/components/ui/container";
 import { Section } from "@/components/ui/section";
@@ -9,7 +10,7 @@ import { TierGrid } from "./tier-grid";
 export default async function MembershipPage() {
   const supabase = await createClient();
 
-  const [user, entitlements] = await Promise.all([
+  const [user, fetched] = await Promise.all([
     getSessionUserFast(),
     withTimeout(
       supabase
@@ -20,6 +21,12 @@ export default async function MembershipPage() {
       []
     ),
   ]);
+
+  // The timeout above keeps this page fast when the backend is unreachable,
+  // but an empty result renders tier cards with no benefits listed at all.
+  // Fall back to the same seed data the table is seeded from so the page
+  // still reads as a finished product rather than a broken one.
+  const entitlements = fetched.length > 0 ? fetched : DEMO_TIER_ENTITLEMENTS;
 
   return (
     <>

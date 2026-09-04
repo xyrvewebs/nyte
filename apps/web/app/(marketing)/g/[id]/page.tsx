@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getDemoRole } from "@/lib/auth/roles";
+import { demoPublicGift } from "@/lib/demo/fixtures";
 import { Container } from "@/components/ui/container";
 import { Section } from "@/components/ui/section";
 import { Card } from "@/components/ui/card";
@@ -9,13 +11,22 @@ import { ContributeForm } from "./contribute-form";
 import { ClaimPanel } from "./claim-panel";
 
 export default async function GiftPage({ params }: { params: { id: string } }) {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .schema("app")
-    .rpc("get_public_gift", { p_gift_id: params.id });
+  // Public page, but still demo-aware: the member dashboard links straight
+  // here for every gift it lists, so without this every one of those links
+  // would 404 while the backend is disconnected.
+  const isDemo = (await getDemoRole()) !== null;
 
-  const gift = data?.[0];
-  if (error || !gift) {
+  const gift = isDemo
+    ? demoPublicGift(params.id)
+    : await (async () => {
+        const supabase = await createClient();
+        const { data, error } = await supabase
+          .schema("app")
+          .rpc("get_public_gift", { p_gift_id: params.id });
+        return error ? null : data?.[0];
+      })();
+
+  if (!gift) {
     notFound();
   }
 

@@ -91,10 +91,18 @@ export function TopBar({
   city,
   displayName,
   email,
+  searchPool,
 }: {
   city: string;
   displayName: string | null;
   email: string | null;
+  /**
+   * Demo mode only: the vendors already rendered on the page. Search normally
+   * runs server-side via the search_public_vendors RPC, which hangs forever
+   * against a disconnected backend and leaves this dropdown on its skeleton;
+   * when this is non-null the same query is answered locally instead.
+   */
+  searchPool?: PublicVendor[] | null;
 }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PublicVendor[] | null>(null);
@@ -108,23 +116,38 @@ export function TopBar({
 
   const search = useCallback(
     async (q: string) => {
-      if (!q.trim()) {
+      const term = q.trim();
+      if (!term) {
         setResults(null);
         setOpen(false);
         return;
       }
-      setLoading(true);
       setOpen(true);
+
+      if (searchPool) {
+        const needle = term.toLowerCase();
+        setResults(
+          searchPool.filter(
+            (v) =>
+              v.name.toLowerCase().includes(needle) ||
+              (v.category ?? "").toLowerCase().includes(needle)
+          )
+        );
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
       try {
         const { data } = await supabase
           .schema("app")
-          .rpc("search_public_vendors", { p_query: q.trim() });
+          .rpc("search_public_vendors", { p_query: term });
         setResults((data as PublicVendor[]) ?? []);
       } finally {
         setLoading(false);
       }
     },
-    [supabase]
+    [supabase, searchPool]
   );
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {

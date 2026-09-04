@@ -1021,3 +1021,57 @@ export const DEMO_ADMIN_SUBSCRIPTIONS = [
     cancel_at_period_end: false,
   },
 ];
+
+// ---- Public (unauthenticated) views ----------------------------------------
+// These mirror the shapes returned by the app.get_public_* RPCs rather than a
+// table Row, since that's what the public /g/[id], /o/[id] and staff-invite
+// pages consume. Reachable in demo mode by clicking a gift or order link out
+// of the member dashboard, so they need fixtures too or those links 404.
+
+export function demoPublicGift(giftId: string) {
+  const gift = DEMO_GIFTS.find((g) => g.id === giftId);
+  if (!gift) return null;
+  const venueLock: string | null = gift.venue_lock;
+  return {
+    id: gift.id,
+    tier: gift.tier,
+    recipient_name: gift.recipient_name,
+    occasion: gift.occasion,
+    venue_name: venueLock
+      ? (DEMO_VENUES.find((v) => v.id === venueLock)?.name ?? null)
+      : null,
+    message: gift.message,
+    balance: gift.balance,
+    balance_currency: gift.balance_currency,
+    target_amount: gift.target_amount,
+    status: gift.status,
+    deadline: gift.deadline,
+    is_claimed: gift.recipient_id !== null,
+  };
+}
+
+export function demoPublicOrder(orderId: string) {
+  const order = DEMO_ORDERS.find((o) => o.id === orderId);
+  if (!order) return null;
+  return {
+    id: order.id,
+    recipient_name: order.recipient_name,
+    vendor_name: DEMO_VENUES.find((v) => v.id === order.vendor_id)?.name ?? "The Aerie Rooftop",
+    status: order.status,
+    items: DEMO_ORDER_ITEMS.filter((i) => i.order_id === order.id).map((i) => ({
+      name: i.name,
+      quantity: i.quantity,
+    })),
+  };
+}
+
+export function demoPublicStaffInvite(token: string) {
+  const invite = DEMO_PENDING_INVITES.find((i) => i.token === token);
+  if (!invite) return null;
+  return {
+    vendor_name: DEMO_VENUES.find((v) => v.id === invite.vendor_id)?.name ?? "The Aerie Rooftop",
+    phone_last4: invite.phone.slice(-4),
+    role: invite.role,
+    is_valid: invite.accepted_at === null && invite.revoked_at === null,
+  };
+}

@@ -1,10 +1,15 @@
 import { createClient } from "@/lib/supabase/server";
+import { getDemoRole } from "@/lib/auth/roles";
+import { DEMO_VENUES_BY_ID } from "@/lib/demo/fixtures";
 import { Container } from "@/components/ui/container";
 import { GiftCreatorForm } from "./gift-creator-form";
 
 export default async function NewGiftPage() {
-  const supabase = await createClient();
-  const { data: vendors } = await supabase.from("vendors").select("id, name").order("name");
+  const isDemo = (await getDemoRole()) !== null;
+
+  const { data: vendors } = isDemo
+    ? { data: DEMO_VENUES_BY_ID }
+    : await (await createClient()).from("vendors").select("id, name").order("name");
 
   return (
     <Container className="max-w-2xl py-16">

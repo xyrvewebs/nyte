@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { isDemoClient } from "@/lib/demo/client";
 
 type Progress = { balance: number; target_amount: number; status: string };
 
@@ -21,6 +22,10 @@ export function GiftProgress({
   const [progress, setProgress] = useState<Progress>(initial);
 
   useEffect(() => {
+    // Nothing to subscribe to in demo mode — the fixture balance is static,
+    // and a Realtime channel against a dead host just retries forever.
+    if (isDemoClient()) return;
+
     const supabase = createClient();
     const channel = supabase
       .channel(`gift:${giftId}`)

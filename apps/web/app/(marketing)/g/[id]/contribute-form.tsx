@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { isDemoClient } from "@/lib/demo/client";
 import { Button } from "@/components/ui/button";
 
 const DONE_STATUSES = ["funded", "locked", "redeemed", "expired", "canceled", "refunded"];
@@ -21,6 +22,9 @@ export function ContributeForm({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    // See gift-progress.tsx — no live channel to join in demo mode.
+    if (isDemoClient()) return;
+
     const supabase = createClient();
     const channel = supabase
       .channel(`gift:${giftId}`)

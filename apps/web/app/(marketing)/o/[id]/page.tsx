@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getDemoRole } from "@/lib/auth/roles";
+import { demoPublicOrder } from "@/lib/demo/fixtures";
 import { Container } from "@/components/ui/container";
 import { Section } from "@/components/ui/section";
 import { Card } from "@/components/ui/card";
@@ -12,13 +14,19 @@ export default async function PublicOrderPage({
   params: { id: string };
   searchParams: { checkout?: string };
 }) {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .schema("app")
-    .rpc("get_public_order", { p_order_id: params.id });
+  const isDemo = (await getDemoRole()) !== null;
 
-  const order = data?.[0];
-  if (error || !order || !order.id) {
+  const order = isDemo
+    ? demoPublicOrder(params.id)
+    : await (async () => {
+        const supabase = await createClient();
+        const { data, error } = await supabase
+          .schema("app")
+          .rpc("get_public_order", { p_order_id: params.id });
+        return error ? null : data?.[0];
+      })();
+
+  if (!order || !order.id) {
     notFound();
   }
 

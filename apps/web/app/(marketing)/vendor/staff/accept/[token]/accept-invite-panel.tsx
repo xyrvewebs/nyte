@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { isDemoClient, DEMO_NOTICE } from "@/lib/demo/client";
 import { Button } from "@/components/ui/button";
 
 type Step = "loading" | "phone" | "otp" | "ready";
@@ -26,6 +27,11 @@ export function AcceptInvitePanel({ token }: { token: string }) {
   async function sendCode(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    // Supabase Auth directly — not covered by the middleware's demo guard.
+    if (isDemoClient()) {
+      setError(DEMO_NOTICE);
+      return;
+    }
     setLoading(true);
     const { error: otpError } = await supabase.auth.signInWithOtp({ phone });
     setLoading(false);
@@ -39,6 +45,10 @@ export function AcceptInvitePanel({ token }: { token: string }) {
   async function verifyCode(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    if (isDemoClient()) {
+      setError(DEMO_NOTICE);
+      return;
+    }
     setLoading(true);
     const { error: verifyError } = await supabase.auth.verifyOtp({
       phone,

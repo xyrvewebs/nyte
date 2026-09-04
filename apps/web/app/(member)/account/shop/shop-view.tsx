@@ -47,6 +47,7 @@ export function ShopView({
   city,
   displayName,
   email,
+  isDemoMode = false,
 }: {
   allVendors: PublicVendor[];
   lockedVendors: LockedVendor[];
@@ -55,6 +56,7 @@ export function ShopView({
   city: string;
   displayName: string | null;
   email: string | null;
+  isDemoMode?: boolean;
 }) {
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const [activeSort, setActiveSort] = useState<SortOption>("default");
@@ -127,7 +129,12 @@ export function ShopView({
     <>
       {/* ── Sticky shop header (below global MemberHeader at top-16) ─────── */}
       <div className="sticky top-16 z-30 border-b border-nyte-border/40 bg-nyte-bg/95 backdrop-blur-md">
-        <TopBar city={city} displayName={displayName} email={email} />
+        <TopBar
+          city={city}
+          displayName={displayName}
+          email={email}
+          searchPool={isDemoMode ? allVendors : null}
+        />
         <CategoryRail activeCategory={activeCategory} onSelect={setActiveCategory} />
       </div>
 

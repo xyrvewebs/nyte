@@ -84,6 +84,78 @@ test.describe("demo mode — member", () => {
     await page.getByRole("button", { name: "Add to cart" }).first().click();
     await expect(page.getByText("Demo mode — not wired to a backend.")).toBeVisible();
   });
+
+  test("shop search resolves locally instead of hanging on the dead RPC", async ({ page }) => {
+    await page.goto("/account/shop");
+    await page.getByPlaceholder(/search/i).first().fill("aerie");
+    await expect(page.getByRole("link", { name: /The Aerie Rooftop/ }).first()).toBeVisible({
+      timeout: 5_000,
+    });
+  });
+
+  test("gift links out of the dashboard resolve instead of 404ing", async ({ page }) => {
+    await page.goto("/account/gifts");
+    await page.getByRole("link", { name: "View gift page" }).first().click();
+    await expect(page).toHaveURL(/\/g\/demo-gift-/);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  });
+
+  test("the gift creation page loads its venue list", async ({ page }) => {
+    const response = await page.goto("/gifting/new");
+    expect(response?.status()).toBe(200);
+    await expect(page.getByRole("heading", { name: "Give a night out" })).toBeVisible();
+    // Venues populate a <select>, whose <option>s Playwright treats as hidden.
+    await expect(
+      page.locator("select option", { hasText: "The Aerie Rooftop" })
+    ).toHaveCount(1);
+  });
+
+  test("onboarding redirects rather than hanging on a profile lookup", async ({ page }) => {
+    await page.goto("/account/onboarding");
+    await expect(page).toHaveURL(/\/account$/);
+  });
+});
+
+test.describe("demo mode — public pages reachable from the dashboards", () => {
+  test("a public order page renders fixture items", async ({ page }) => {
+    await enterDemo(page, "member");
+    const response = await page.goto("/o/demo-order-1");
+    expect(response?.status()).toBe(200);
+    await expect(page.getByText("VIP Entry")).toBeVisible();
+  });
+
+  test("a vendor staff invite renders instead of 404ing", async ({ page }) => {
+    await enterDemo(page, "vendor");
+    const response = await page.goto("/vendor/staff/accept/demo-token");
+    expect(response?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("The Aerie Rooftop");
+  });
+
+  test("membership tiers still list benefits with the backend down", async ({ page }) => {
+    const response = await page.goto("/membership");
+    expect(response?.status()).toBe(200);
+    await expect(page.getByText(/NYTECoin/i).first()).toBeVisible();
+  });
+});
+
+test.describe("demo mode — write guard", () => {
+  test("every mutating API route answers with the demo notice, not a hang", async ({
+    page,
+    request,
+  }) => {
+    await enterDemo(page, "member");
+    const cookies = await page.context().cookies();
+    const cookieHeader = cookies.map((c) => `${c.name}=${c.value}`).join("; ");
+
+    for (const path of ["/api/checkout", "/api/bookings", "/api/create-gift"]) {
+      const res = await request.post(path, {
+        headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+        data: {},
+      });
+      expect(res.status(), `${path} should be answered, not hang`).toBe(400);
+      expect((await res.json()).error).toContain("Demo mode");
+    }
+  });
 });
 
 test.describe("demo mode — vendor", () => {

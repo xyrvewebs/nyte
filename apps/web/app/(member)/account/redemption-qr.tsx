@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { createClient } from "@/lib/supabase/client";
+import { isDemoClient } from "@/lib/demo/client";
 
 const REMINT_INTERVAL_MS = 25_000;
 
@@ -18,6 +19,21 @@ export function RedemptionQr({ giftId }: { giftId: string }) {
 
     async function mint() {
       try {
+        // Demo mode: /api/redemption-token needs a real session and would
+        // 401, leaving this panel showing an error where the QR should be.
+        // The code is generated client-side anyway, so render one off a
+        // stand-in token — it just won't scan as valid at a real venue.
+        if (isDemoClient()) {
+          const demoQr = await QRCode.toDataURL(
+            JSON.stringify({ gift_id: giftId, token: "demo-token" }),
+            { margin: 1, width: 240, color: { dark: "#0A0908", light: "#F4EFE6" } }
+          );
+          if (cancelled) return;
+          setDataUrl(demoQr);
+          setError(null);
+          return;
+        }
+
         const { data: session } = await supabase.auth.getSession();
         const res = await fetch("/api/redemption-token", {
           method: "POST",

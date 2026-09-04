@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { isDemoClient, DEMO_NOTICE } from "@/lib/demo/client";
 import { Button } from "@/components/ui/button";
 
 type Step = "loading" | "phone" | "otp" | "choose";
@@ -30,6 +31,12 @@ export function ClaimPanel({ giftId }: { giftId: string }) {
   async function sendCode(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    // Phone OTP talks to Supabase Auth directly, so the middleware's demo
+    // guard doesn't cover it.
+    if (isDemoClient()) {
+      setError(DEMO_NOTICE);
+      return;
+    }
     setLoading(true);
     const { error: otpError } = await supabase.auth.signInWithOtp({ phone });
     setLoading(false);
@@ -43,6 +50,10 @@ export function ClaimPanel({ giftId }: { giftId: string }) {
   async function verifyCode(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    if (isDemoClient()) {
+      setError(DEMO_NOTICE);
+      return;
+    }
     setLoading(true);
     const { error: verifyError } = await supabase.auth.verifyOtp({
       phone,

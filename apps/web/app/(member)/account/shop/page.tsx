@@ -26,6 +26,7 @@ export default async function ShopPage() {
         city={DEMO_MEMBER_PROFILE.city}
         displayName={DEMO_MEMBER_PROFILE.display_name}
         email={DEMO_MEMBER_PROFILE.email}
+        isDemoMode
       />
     );
   }

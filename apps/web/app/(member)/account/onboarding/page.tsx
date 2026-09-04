@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { getSessionUser } from "@/lib/auth/roles";
+import { getSessionUser, getDemoRole } from "@/lib/auth/roles";
 import { PlanPicker } from "../plan-picker";
 
 const TIER_FEATURES: Record<string, { label: string; tiers: string[] }[]> = {
@@ -69,6 +69,11 @@ const TIER_BG: Record<string, string> = {
 };
 
 export default async function OnboardingPage() {
+  // A demo member always has a tier (see DEMO_MEMBER_PROFILE), so onboarding
+  // is never the right destination for them — send them to the dashboard
+  // rather than letting the profile lookup below hang on a dead backend.
+  if ((await getDemoRole()) !== null) redirect("/account");
+
   const user = await getSessionUser();
   const supabase = await createClient();
 

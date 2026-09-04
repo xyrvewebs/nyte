@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { isDemoClient, DEMO_NOTICE } from "@/lib/demo/client";
 
 type CartRow = {
   id: string;
@@ -31,6 +32,12 @@ export function CartView({ rows }: { rows: CartRow[] }) {
 
   async function changeQty(row: CartRow, delta: number) {
     if (!row.store_items) return;
+    // Writes go straight to Supabase here rather than through /api, so the
+    // middleware's demo guard doesn't cover them — check directly.
+    if (isDemoClient()) {
+      setError(DEMO_NOTICE);
+      return;
+    }
     const next = row.quantity + delta;
     setBusyId(row.id);
     try {
@@ -46,6 +53,10 @@ export function CartView({ rows }: { rows: CartRow[] }) {
   }
 
   async function removeRow(id: string) {
+    if (isDemoClient()) {
+      setError(DEMO_NOTICE);
+      return;
+    }
     setBusyId(id);
     try {
       await supabase.from("cart_items").delete().eq("id", id);

@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getDemoRole } from "@/lib/auth/roles";
+import { demoPublicStaffInvite } from "@/lib/demo/fixtures";
 import { Container } from "@/components/ui/container";
 import { Section } from "@/components/ui/section";
 import { Card } from "@/components/ui/card";
@@ -10,13 +12,19 @@ export default async function VendorStaffAcceptPage({
 }: {
   params: { token: string };
 }) {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .schema("app")
-    .rpc("get_public_staff_invite", { p_token: params.token });
+  const isDemo = (await getDemoRole()) !== null;
 
-  const invite = data?.[0];
-  if (error || !invite) {
+  const invite = isDemo
+    ? demoPublicStaffInvite(params.token)
+    : await (async () => {
+        const supabase = await createClient();
+        const { data, error } = await supabase
+          .schema("app")
+          .rpc("get_public_staff_invite", { p_token: params.token });
+        return error ? null : data?.[0];
+      })();
+
+  if (!invite) {
     notFound();
   }
 

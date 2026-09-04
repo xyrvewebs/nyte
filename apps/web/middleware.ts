@@ -16,6 +16,32 @@ export async function middleware(request: NextRequest) {
   // someone explicitly chose the no-backend fallback, so skip the real
   // check entirely while it's set.
   const hasDemoSession = Boolean(request.cookies.get("nyte_demo_role")?.value);
+
+  // API routes are never gated here — each one does its own requireApiAuth().
+  // The one thing worth doing centrally is answering a demo visitor's write
+  // attempts: every mutation route forwards to a real Edge Function and would
+  // otherwise hang on the dead host until it times out. Returning the notice
+  // here covers all ~30 of them at once, and because every caller already
+  // renders `data.error` on a non-OK response, each button surfaces it inline
+  // without needing to know demo mode exists.
+  if (request.nextUrl.pathname.startsWith("/api/")) {
+    const isMutation = ["POST", "PUT", "PATCH", "DELETE"].includes(request.method);
+    // Exempt: /api/demo* is how demo mode is entered and left, and
+    // /api/vendor-analytics is a POST that only *reads* dashboard numbers —
+    // it checks getDemoRole() itself and returns fixture data, so guarding it
+    // here would blank out the vendor dashboard's charts.
+    const isExempt =
+      request.nextUrl.pathname.startsWith("/api/demo") ||
+      request.nextUrl.pathname === "/api/vendor-analytics";
+    if (hasDemoSession && isMutation && !isExempt) {
+      return NextResponse.json(
+        { error: "Demo mode — not wired to a backend." },
+        { status: 400 }
+      );
+    }
+    return NextResponse.next({ request });
+  }
+
   if (hasDemoSession) {
     return NextResponse.next({ request });
   }
@@ -73,5 +99,9 @@ export const config = {
   // under (member), so requireRole("member") in (member)/layout.tsx guards
   // it independently of this matcher too — this isn't its only gate, just
   // the one that runs before the redirect to the member layout at all.
-  matcher: ["/account/:path*", "/gifting/new", "/vendor", "/admin/:path*"],
+  // "/api/:path*" is matched only so demo-mode writes can be answered with a
+  // notice instead of hanging (see above) — the handler returns early for
+  // every other API request without touching Supabase, so real API auth is
+  // unchanged and still enforced by each route's own requireApiAuth().
+  matcher: ["/account/:path*", "/gifting/new", "/vendor", "/admin/:path*", "/api/:path*"],
 };
