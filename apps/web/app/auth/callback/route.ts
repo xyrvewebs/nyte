@@ -1,8 +1,10 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { publicOrigin } from "@/lib/public-origin";
 
-export async function GET(request: Request) {
-  const { searchParams, origin } = new URL(request.url);
+export async function GET(request: NextRequest) {
+  const origin = publicOrigin(request);
+  const searchParams = request.nextUrl.searchParams;
   const code = searchParams.get("code");
   const next = searchParams.get("next") ?? "/account";
 

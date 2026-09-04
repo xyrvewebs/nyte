@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { publicOrigin } from "@/lib/public-origin";
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -38,7 +39,10 @@ export async function middleware(request: NextRequest) {
   const hasDemoSession = Boolean(request.cookies.get("nyte_demo_role")?.value);
 
   if (!user && !hasDemoSession) {
-    const redirectUrl = new URL("/sign-in", request.url);
+    // new URL("/sign-in", request.url) resolves against Netlify's internal
+    // per-deploy invocation host (not the public domain) and sends browsers
+    // to an unreachable address — see lib/public-origin.ts.
+    const redirectUrl = new URL("/sign-in", publicOrigin(request));
     redirectUrl.searchParams.set("next", request.nextUrl.pathname);
     return NextResponse.redirect(redirectUrl);
   }
