@@ -8,12 +8,14 @@ export function AddToCartButton({
   itemId,
   initialQuantity,
   conflictVendorName,
+  isDemoMode = false,
 }: {
   itemId: string;
   /** Quantity already in cart for this exact item. 0 if not in cart. */
   initialQuantity: number;
   /** Non-null when the cart already has items from a different store. */
   conflictVendorName: string | null;
+  isDemoMode?: boolean;
 }) {
   const router = useRouter();
   const [supabase] = useState(() => createClient());
@@ -22,9 +24,13 @@ export function AddToCartButton({
   const [showConflict, setShowConflict] = useState(false);
 
   async function doAdd(clearFirst: boolean) {
-    setLoading(true);
     setError(null);
     setShowConflict(false);
+    if (isDemoMode) {
+      setError("Demo mode — not wired to a backend.");
+      return;
+    }
+    setLoading(true);
     try {
       const {
         data: { user },
@@ -67,8 +73,12 @@ export function AddToCartButton({
   }
 
   async function decrement() {
-    setLoading(true);
     setError(null);
+    if (isDemoMode) {
+      setError("Demo mode — not wired to a backend.");
+      return;
+    }
+    setLoading(true);
     try {
       const {
         data: { user },

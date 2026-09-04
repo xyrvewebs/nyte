@@ -70,6 +70,20 @@ test.describe("demo mode — member", () => {
     await expect(page).toHaveURL(/\/account\/orders\/demo-order-/);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   });
+
+  test("clicking a store from the shop grid loads its store page", async ({ page }) => {
+    await page.goto("/account/shop");
+    await page.getByRole("link").filter({ hasText: "The Aerie Rooftop" }).first().click();
+    await expect(page).toHaveURL(/\/account\/shop\/demo-venue-aerie/);
+    await expect(page.getByRole("heading", { name: "The Aerie Rooftop" })).toBeVisible();
+    await expect(page.getByText("VIP Entry")).toBeVisible();
+  });
+
+  test("add-to-cart shows the demo notice instead of calling the API", async ({ page }) => {
+    await page.goto("/account/shop/demo-venue-aerie");
+    await page.getByRole("button", { name: "Add to cart" }).first().click();
+    await expect(page.getByText("Demo mode — not wired to a backend.")).toBeVisible();
+  });
 });
 
 test.describe("demo mode — vendor", () => {

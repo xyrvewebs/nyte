@@ -1,10 +1,12 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { getDemoRole } from "@/lib/auth/roles";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { AddToCartButton } from "./add-to-cart-button";
 import { FloatingCartBar } from "./floating-cart-bar";
+import { DEMO_PUBLIC_VENDORS, DEMO_STORE_ITEMS, DEMO_CART_ROWS } from "@/lib/demo/fixtures";
 
 type StoreItem = {
   id: string;
@@ -27,6 +29,24 @@ function itemPhotoUrl(itemId: string): string {
 }
 
 export default async function StorePage({ params }: { params: { vendorId: string } }) {
+  const isDemo = (await getDemoRole()) === "member";
+
+  if (isDemo) {
+    const vendor = DEMO_PUBLIC_VENDORS.find((v) => v.id === params.vendorId);
+    if (!vendor) notFound();
+
+    const items = DEMO_STORE_ITEMS.filter(
+      (i) => i.vendor_id === params.vendorId && i.active
+    ) as StoreItem[];
+    const cartItems: CartItemRow[] = DEMO_CART_ROWS.map((row) => ({
+      store_item_id: row.store_items.id,
+      quantity: row.quantity,
+      store_items: { vendor_id: row.store_items.vendor_id },
+    }));
+
+    return renderStorePage(vendor, items, cartItems, params.vendorId, true);
+  }
+
   const supabase = await createClient();
 
   const {
@@ -68,11 +88,22 @@ export default async function StorePage({ params }: { params: { vendorId: string
   const items = (itemRows ?? []) as StoreItem[];
   const cartItems = (cartRows ?? []) as unknown as CartItemRow[];
 
+  return renderStorePage(vendor, items, cartItems, params.vendorId);
+}
+
+function renderStorePage(
+  vendor: { id: string; name: string; category: string | null; photo_urls: string[] },
+  items: StoreItem[],
+  cartItems: CartItemRow[],
+  vendorId: string,
+  isDemoMode = false
+) {
+
   // Build a quantity map for items from THIS vendor, and detect conflict.
   const quantityMap = new Map<string, number>();
   let conflictVendorName: string | null = null;
   for (const row of cartItems) {
-    if (row.store_items?.vendor_id === params.vendorId) {
+    if (row.store_items?.vendor_id === vendorId) {
       quantityMap.set(row.store_item_id, row.quantity);
     } else if (row.store_items?.vendor_id) {
       // Cart has items from a different store.
@@ -179,6 +210,7 @@ export default async function StorePage({ params }: { params: { vendorId: string
                         conflictVendorName={
                           (quantityMap.get(item.id) ?? 0) > 0 ? null : conflictVendorName
                         }
+                        isDemoMode={isDemoMode}
                       />
                     </div>
                   </div>
