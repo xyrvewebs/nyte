@@ -39,24 +39,29 @@ export default function SignInPage() {
             No account needed — browse the product with sample data.
           </p>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            <Link
+            {/* Plain <a>, not next/link — Link prefetches hrefs it can see on
+                the page, and prefetching /api/demo would silently execute
+                its side effect (setting the cookie) for whichever role gets
+                prefetched last, overwriting whatever the visitor actually
+                clicked. */}
+            <a
               href="/api/demo?role=member"
               className="rounded-chip border border-nyte-border px-4 py-2 text-xs font-medium text-nyte-offwhite transition-colors duration-snap hover:border-nyte-gold hover:text-nyte-gold"
             >
               View as Member
-            </Link>
-            <Link
+            </a>
+            <a
               href="/api/demo?role=vendor"
               className="rounded-chip border border-nyte-border px-4 py-2 text-xs font-medium text-nyte-offwhite transition-colors duration-snap hover:border-nyte-gold hover:text-nyte-gold"
             >
               View as Vendor
-            </Link>
-            <Link
+            </a>
+            <a
               href="/api/demo?role=admin"
               className="rounded-chip border border-nyte-border px-4 py-2 text-xs font-medium text-nyte-offwhite transition-colors duration-snap hover:border-nyte-gold hover:text-nyte-gold"
             >
               View as Admin
-            </Link>
+            </a>
           </div>
         </div>
       </div>
