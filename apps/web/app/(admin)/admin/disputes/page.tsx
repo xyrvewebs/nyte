@@ -5,6 +5,14 @@ import { Card } from "@/components/ui/card";
 import { AdminNav } from "../admin-nav";
 import { ResolveDisputeForm } from "./resolve-dispute-form";
 import { DEMO_DISPUTES } from "@/lib/demo/fixtures";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/watermelon/table";
 
 export default async function AdminDisputesPage() {
   const isDemo = (await getDemoRole()) === "admin";
@@ -44,19 +52,28 @@ export default async function AdminDisputesPage() {
         {closed.length === 0 ? (
           <p className="mt-3 text-sm text-nyte-muted">No closed disputes.</p>
         ) : (
-          <ul className="mt-4 space-y-3">
-            {closed.map((dispute) => (
-              <li key={dispute.id} className="rounded-xl border border-nyte-border p-4 text-sm">
-                <div className="flex items-center justify-between">
-                  <span className="text-nyte-offwhite">{dispute.reason}</span>
-                  <span className="text-xs capitalize text-nyte-muted">{dispute.status}</span>
-                </div>
-                {dispute.resolution_note && (
-                  <p className="mt-1 text-xs text-nyte-muted">{dispute.resolution_note}</p>
-                )}
-              </li>
-            ))}
-          </ul>
+          <div className="-mx-6 mt-4 overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Reason</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Resolution</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {closed.map((dispute) => (
+                  <TableRow key={dispute.id}>
+                    <TableCell className="text-nyte-offwhite">{dispute.reason}</TableCell>
+                    <TableCell className="capitalize">{dispute.status}</TableCell>
+                    <TableCell className="text-xs text-nyte-muted">
+                      {dispute.resolution_note ?? "—"}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         )}
       </Card>
     </Container>

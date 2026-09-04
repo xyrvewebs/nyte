@@ -5,6 +5,14 @@ import { Card } from "@/components/ui/card";
 import { AdminNav } from "../admin-nav";
 import { EntitlementCell } from "./entitlement-cell";
 import { DEMO_TIER_ENTITLEMENTS } from "@/lib/demo/fixtures";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/watermelon/table";
 
 const TIERS = ["silver", "gold", "platinum", "diamond"] as const;
 const FEATURE_KEYS = [
@@ -37,35 +45,37 @@ export default async function AdminEntitlementsPage() {
         <AdminNav />
       </div>
 
-      <Card className="mt-8 overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead>
-            <tr className="border-b border-nyte-border text-xs uppercase tracking-wider text-nyte-muted">
-              <th className="py-2 pr-4">Feature</th>
-              {TIERS.map((tier) => (
-                <th key={tier} className="py-2 pr-4 capitalize">
-                  {tier}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {FEATURE_KEYS.map((featureKey) => (
-              <tr key={featureKey} className="border-b border-nyte-border/50">
-                <td className="py-3 pr-4 text-nyte-muted">{featureKey}</td>
+      <Card className="mt-8">
+        <div className="-mx-6 overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Feature</TableHead>
                 {TIERS.map((tier) => (
-                  <td key={tier} className="py-3 pr-4">
-                    <EntitlementCell
-                      tier={tier}
-                      featureKey={featureKey}
-                      initialValue={valueByKey.get(`${tier}:${featureKey}`) ?? null}
-                    />
-                  </td>
+                  <TableHead key={tier} className="capitalize">
+                    {tier}
+                  </TableHead>
                 ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {FEATURE_KEYS.map((featureKey) => (
+                <TableRow key={featureKey}>
+                  <TableCell className="text-nyte-muted">{featureKey}</TableCell>
+                  {TIERS.map((tier) => (
+                    <TableCell key={tier}>
+                      <EntitlementCell
+                        tier={tier}
+                        featureKey={featureKey}
+                        initialValue={valueByKey.get(`${tier}:${featureKey}`) ?? null}
+                      />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
       </Card>
     </Container>
   );

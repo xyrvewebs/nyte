@@ -5,8 +5,36 @@ import { useRouter } from "next/navigation";
 import type { Database } from "@nyte/shared";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
+import { DiscreteTabs, type DiscreteTabItem } from "@/components/watermelon/discrete-tabs";
+import {
+  NightlifeIcon,
+  RestaurantIcon,
+  HotelIcon,
+  TransportationIcon,
+  EventsIcon,
+} from "../shop/icons";
+import { TicketIcon, RewardsIcon } from "@/components/icons/bundle-icons";
 
 type CatalogItem = Database["public"]["Tables"]["nytecoin_catalog_items"]["Row"];
+
+const CATEGORY_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  drinks: NightlifeIcon,
+  restaurants: RestaurantIcon,
+  restaurant: RestaurantIcon,
+  hotels: HotelIcon,
+  hotel: HotelIcon,
+  rideshare: TransportationIcon,
+  transportation: TransportationIcon,
+  events: EventsIcon,
+  flights: TicketIcon,
+  flight: TicketIcon,
+  cruises: RewardsIcon,
+  cruise: RewardsIcon,
+};
+
+function categoryIcon(category: string): React.ComponentType<{ className?: string }> {
+  return CATEGORY_ICONS[category.toLowerCase()] ?? RewardsIcon;
+}
 
 const CATEGORY_PHOTOS: Record<string, string> = {
   drinks:         "https://picsum.photos/seed/nyte-cocktail-bar-drinks/400/220",
@@ -92,25 +120,24 @@ export function NytecoinCatalog({
 
   const visibleItems = items.filter((i) => i.category === activeCategory);
 
+  const tabs: DiscreteTabItem[] = categories.map((category) => {
+    const Icon = categoryIcon(category);
+    return {
+      id: category,
+      label: category.charAt(0).toUpperCase() + category.slice(1),
+      icon: <Icon className="h-4 w-4" />,
+      activeColor: "text-nyte-gold",
+    };
+  });
+
   return (
     <div>
-      {/* Category filter chips */}
-      <div className="flex flex-wrap gap-2">
-        {categories.map((category) => (
-          <button
-            key={category}
-            onClick={() => setActiveCategory(category)}
-            className={cn(
-              "cursor-pointer rounded-chip border px-4 py-1.5 text-xs capitalize transition-[border-color,background-color,color] duration-snap ease-nyte",
-              activeCategory === category
-                ? "border-nyte-gold/50 bg-nyte-gold/10 text-nyte-gold"
-                : "border-nyte-border text-nyte-muted hover:border-nyte-gold/35 hover:text-nyte-offwhite"
-            )}
-          >
-            {category}
-          </button>
-        ))}
-      </div>
+      {/* Category filter tabs */}
+      <DiscreteTabs
+        tabs={tabs}
+        defaultTab={activeCategory}
+        onTabChange={setActiveCategory}
+      />
 
       {error && (
         <p className="mt-4 rounded-card border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400">

@@ -5,6 +5,14 @@ import { Card } from "@/components/ui/card";
 import { AdminNav } from "../admin-nav";
 import { LeadStatusSelect } from "./lead-status-select";
 import { DEMO_VENDOR_LEADS, DEMO_GIFT_WAITLIST } from "@/lib/demo/fixtures";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/watermelon/table";
 
 export default async function AdminLeadsPage() {
   const isDemo = (await getDemoRole()) === "admin";
@@ -28,25 +36,35 @@ export default async function AdminLeadsPage() {
         {!leads || leads.length === 0 ? (
           <p className="mt-3 text-sm text-nyte-muted">No vendor leads yet.</p>
         ) : (
-          <ul className="mt-4 space-y-3">
-            {leads.map((lead) => (
-              <li
-                key={lead.id}
-                className="flex items-center justify-between rounded-xl border border-nyte-border p-4"
-              >
-                <div>
-                  <p className="text-sm font-medium text-nyte-offwhite">{lead.business_name}</p>
-                  <p className="text-xs text-nyte-muted">
-                    {lead.contact_email}
-                    {lead.contact_phone ? ` · ${lead.contact_phone}` : ""}
-                    {lead.city ? ` · ${lead.city}` : ""}
-                  </p>
-                  {lead.notes && <p className="mt-1 text-xs text-nyte-muted">{lead.notes}</p>}
-                </div>
-                <LeadStatusSelect leadId={lead.id} initialStatus={lead.status} />
-              </li>
-            ))}
-          </ul>
+          <div className="-mx-6 mt-4 overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Business</TableHead>
+                  <TableHead>Contact</TableHead>
+                  <TableHead className="text-right">Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {leads.map((lead) => (
+                  <TableRow key={lead.id}>
+                    <TableCell>
+                      <p className="font-medium text-nyte-offwhite">{lead.business_name}</p>
+                      {lead.notes && <p className="mt-0.5 text-xs text-nyte-muted">{lead.notes}</p>}
+                    </TableCell>
+                    <TableCell className="text-xs text-nyte-muted">
+                      {lead.contact_email}
+                      {lead.contact_phone ? ` · ${lead.contact_phone}` : ""}
+                      {lead.city ? ` · ${lead.city}` : ""}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <LeadStatusSelect leadId={lead.id} initialStatus={lead.status} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         )}
       </Card>
 
@@ -55,17 +73,29 @@ export default async function AdminLeadsPage() {
         {!waitlist || waitlist.length === 0 ? (
           <p className="mt-3 text-sm text-nyte-muted">No waitlist signups yet.</p>
         ) : (
-          <ul className="mt-4 space-y-2">
-            {waitlist.map((entry) => (
-              <li key={entry.id} className="text-sm text-nyte-offwhite">
-                {entry.email}
-                {entry.phone ? ` · ${entry.phone}` : ""}
-                <span className="ml-2 text-xs text-nyte-muted">
-                  {new Date(entry.created_at).toLocaleDateString()}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <div className="-mx-6 mt-4 overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Email</TableHead>
+                  <TableHead className="text-right">Joined</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {waitlist.map((entry) => (
+                  <TableRow key={entry.id}>
+                    <TableCell className="text-nyte-offwhite">
+                      {entry.email}
+                      {entry.phone ? ` · ${entry.phone}` : ""}
+                    </TableCell>
+                    <TableCell className="text-right text-xs text-nyte-muted">
+                      {new Date(entry.created_at).toLocaleDateString()}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         )}
       </Card>
     </Container>

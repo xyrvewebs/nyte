@@ -6,6 +6,10 @@ import { VendorReviewRow } from "./vendor-review-row";
 import { VendorSuspensionToggle } from "./vendor-suspension-toggle";
 import { AdminNav } from "./admin-nav";
 import { DEMO_PENDING_VENDORS, DEMO_ACTIVE_VENDORS } from "@/lib/demo/fixtures";
+import { KpiTile } from "@/components/watermelon/kpi-tile";
+import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/watermelon/table";
+import { ReservationIcon, ConciergeIcon } from "@/components/icons/bundle-icons";
+import { StorefrontIcon } from "@/components/icons/marketing-icons";
 
 export default async function AdminDashboard() {
   const isDemo = (await getDemoRole()) === "admin";
@@ -28,11 +32,31 @@ export default async function AdminDashboard() {
         ]);
       })();
 
+  const suspendedCount = (activeVendors ?? []).filter((v) => v.suspended_at !== null).length;
+
   return (
     <Container className="py-16">
       <h1 className="font-display text-2xl text-nyte-offwhite">Admin console</h1>
       <div className="mt-4">
         <AdminNav />
+      </div>
+
+      <div className="mt-8 grid gap-4 sm:grid-cols-3">
+        <KpiTile
+          icon={<ReservationIcon className="h-4 w-4" />}
+          value={String((pendingVendors ?? []).length)}
+          label="Pending review"
+        />
+        <KpiTile
+          icon={<StorefrontIcon className="h-4 w-4" />}
+          value={String((activeVendors ?? []).length)}
+          label="Verified vendors"
+        />
+        <KpiTile
+          icon={<ConciergeIcon className="h-4 w-4" />}
+          value={String(suspendedCount)}
+          label="Suspended"
+        />
       </div>
 
       <Card className="mt-8">
@@ -41,11 +65,21 @@ export default async function AdminDashboard() {
         {!pendingVendors || pendingVendors.length === 0 ? (
           <p className="mt-3 text-sm text-nyte-muted">Nothing pending review.</p>
         ) : (
-          <ul className="mt-4 space-y-3">
-            {pendingVendors.map((vendor) => (
-              <VendorReviewRow key={vendor.id} vendor={vendor} isDemoMode={isDemo} />
-            ))}
-          </ul>
+          <div className="-mx-6 mt-4 overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Venue</TableHead>
+                  <TableHead className="text-right">Decision</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {pendingVendors.map((vendor) => (
+                  <VendorReviewRow key={vendor.id} vendor={vendor} isDemoMode={isDemo} />
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         )}
       </Card>
 
@@ -55,11 +89,21 @@ export default async function AdminDashboard() {
         {!activeVendors || activeVendors.length === 0 ? (
           <p className="mt-3 text-sm text-nyte-muted">No verified vendors yet.</p>
         ) : (
-          <ul className="mt-4 space-y-3">
-            {activeVendors.map((vendor) => (
-              <VendorSuspensionToggle key={vendor.id} vendor={vendor} isDemoMode={isDemo} />
-            ))}
-          </ul>
+          <div className="-mx-6 mt-4 overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Venue</TableHead>
+                  <TableHead className="text-right">Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {activeVendors.map((vendor) => (
+                  <VendorSuspensionToggle key={vendor.id} vendor={vendor} isDemoMode={isDemo} />
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         )}
       </Card>
     </Container>

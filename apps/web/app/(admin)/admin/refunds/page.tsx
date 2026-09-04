@@ -6,6 +6,14 @@ import { AdminNav } from "../admin-nav";
 import { GiftLookupForm } from "./gift-lookup-form";
 import { RefundContributionButton } from "./refund-contribution-button";
 import { DEMO_REFUND_GIFT, DEMO_REFUND_CONTRIBUTIONS } from "@/lib/demo/fixtures";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/watermelon/table";
 
 export default async function AdminRefundsPage({
   searchParams,
@@ -59,31 +67,39 @@ export default async function AdminRefundsPage({
                 balance {gift.balance} {gift.balance_currency} of {gift.target_amount}
               </p>
 
-              <ul className="mt-4 space-y-3">
-                {(contributions ?? []).length === 0 ? (
-                  <p className="text-sm text-nyte-muted">No contributions on this gift.</p>
-                ) : (
-                  (contributions ?? []).map((contribution) => (
-                    <li
-                      key={contribution.id}
-                      className="flex items-center justify-between rounded-xl border border-nyte-border p-4"
-                    >
-                      <div>
-                        <p className="text-sm text-nyte-offwhite">
-                          {contribution.fiat_amount} {contribution.source_currency}
-                        </p>
-                        <p className="text-xs capitalize text-nyte-muted">
-                          {contribution.status}
-                          {contribution.note ? ` · ${contribution.note}` : ""}
-                        </p>
-                      </div>
-                      {contribution.status !== "refunded" && (
-                        <RefundContributionButton contributionId={contribution.id} />
-                      )}
-                    </li>
-                  ))
-                )}
-              </ul>
+              {(contributions ?? []).length === 0 ? (
+                <p className="mt-4 text-sm text-nyte-muted">No contributions on this gift.</p>
+              ) : (
+                <div className="-mx-6 mt-4 overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Amount</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead className="text-right">Action</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {(contributions ?? []).map((contribution) => (
+                        <TableRow key={contribution.id}>
+                          <TableCell className="text-nyte-offwhite">
+                            {contribution.fiat_amount} {contribution.source_currency}
+                          </TableCell>
+                          <TableCell className="text-xs capitalize text-nyte-muted">
+                            {contribution.status}
+                            {contribution.note ? ` · ${contribution.note}` : ""}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {contribution.status !== "refunded" && (
+                              <RefundContributionButton contributionId={contribution.id} />
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
             </>
           )}
         </Card>

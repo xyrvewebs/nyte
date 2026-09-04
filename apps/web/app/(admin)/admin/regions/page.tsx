@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { AdminNav } from "../admin-nav";
 import { RegionForm } from "./region-form";
 import { DEMO_REGIONS } from "@/lib/demo/fixtures";
+import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/watermelon/table";
 
 export default async function AdminRegionsPage() {
   const isDemo = (await getDemoRole()) === "admin";
@@ -38,11 +39,21 @@ export default async function AdminRegionsPage() {
         {!regions || regions.length === 0 ? (
           <p className="mt-3 text-sm text-nyte-muted">No regions yet.</p>
         ) : (
-          <ul className="mt-4 space-y-3">
-            {regions.map((region) => (
-              <RegionForm key={region.id} region={region} />
-            ))}
-          </ul>
+          <div className="-mx-6 mt-4 overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Region</TableHead>
+                  <TableHead className="text-right">Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {regions.map((region) => (
+                  <RegionForm key={region.id} region={region} />
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         )}
       </Card>
     </Container>

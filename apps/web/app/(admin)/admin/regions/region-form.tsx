@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Database } from "@nyte/shared";
 import { Button } from "@/components/ui/button";
+import { TableCell, TableRow } from "@/components/watermelon/table";
 
 type Region = Database["public"]["Tables"]["regions"]["Row"];
 
@@ -46,24 +47,26 @@ export function RegionForm({ region }: { region?: Region }) {
 
   if (region) {
     return (
-      <li className="flex items-center justify-between rounded-xl border border-nyte-border p-4">
-        <div>
-          <p className="text-sm font-medium text-nyte-offwhite">{region.name}</p>
+      <TableRow>
+        <TableCell>
+          <p className="font-medium text-nyte-offwhite">{region.name}</p>
           <p className="text-xs text-nyte-muted">{region.slug}</p>
           {error && <p className="mt-1 text-xs text-red-400">{error}</p>}
-        </div>
-        <Button
-          size="sm"
-          variant={region.active ? "ghost" : "primary"}
-          disabled={saving}
-          onClick={() => {
-            setActive(!active);
-            save({ active: !active });
-          }}
-        >
-          {saving ? "..." : active ? "Deactivate" : "Activate"}
-        </Button>
-      </li>
+        </TableCell>
+        <TableCell className="text-right">
+          <Button
+            size="sm"
+            variant={region.active ? "ghost" : "primary"}
+            disabled={saving}
+            onClick={() => {
+              setActive(!active);
+              save({ active: !active });
+            }}
+          >
+            {saving ? "..." : active ? "Deactivate" : "Activate"}
+          </Button>
+        </TableCell>
+      </TableRow>
     );
   }
 

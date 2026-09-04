@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
+import { KpiTile } from "@/components/watermelon/kpi-tile";
+import { ReservationIcon, DiscountIcon, RewardsIcon, ConciergeIcon } from "@/components/icons/bundle-icons";
 
 type Analytics = {
   total_redemptions: number;
@@ -55,25 +57,11 @@ export function VendorAnalytics() {
     <Card>
       <h2 className="font-display text-lg text-nyte-offwhite">Analytics</h2>
 
-      <div className="mt-4 grid grid-cols-2 gap-4">
-        <div>
-          <p className="font-display text-2xl text-nyte-gold">{data.total_redemptions}</p>
-          <p className="text-xs text-nyte-muted">Redemptions</p>
-        </div>
-        <div>
-          <p className="font-display text-2xl text-nyte-gold">
-            ${data.total_drawdown.toFixed(2)}
-          </p>
-          <p className="text-xs text-nyte-muted">Total drawdown</p>
-        </div>
-        <div>
-          <p className="font-display text-2xl text-nyte-gold">{data.unique_visitors}</p>
-          <p className="text-xs text-nyte-muted">Unique visitors</p>
-        </div>
-        <div>
-          <p className="font-display text-2xl text-nyte-gold">{data.repeat_visitors}</p>
-          <p className="text-xs text-nyte-muted">Repeat visitors</p>
-        </div>
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        <KpiTile icon={<ReservationIcon className="h-4 w-4" />} value={String(data.total_redemptions)} label="Redemptions" />
+        <KpiTile icon={<DiscountIcon className="h-4 w-4" />} value={`$${data.total_drawdown.toFixed(2)}`} label="Total drawdown" />
+        <KpiTile icon={<RewardsIcon className="h-4 w-4" />} value={String(data.unique_visitors)} label="Unique visitors" />
+        <KpiTile icon={<ConciergeIcon className="h-4 w-4" />} value={String(data.repeat_visitors)} label="Repeat visitors" />
       </div>
 
       {data.last_30_days.length > 0 && (

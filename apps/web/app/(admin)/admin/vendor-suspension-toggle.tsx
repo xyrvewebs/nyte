@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Database } from "@nyte/shared";
 import { Button } from "@/components/ui/button";
+import { TableCell, TableRow } from "@/components/watermelon/table";
 
 type Vendor = Database["public"]["Tables"]["vendors"]["Row"];
 
@@ -43,22 +44,24 @@ export function VendorSuspensionToggle({
   }
 
   return (
-    <li className="flex items-center justify-between rounded-xl border border-nyte-border p-4">
-      <div>
-        <p className="text-sm font-medium text-nyte-offwhite">{vendor.name}</p>
+    <TableRow>
+      <TableCell>
+        <p className="font-medium text-nyte-offwhite">{vendor.name}</p>
         <p className="text-xs capitalize text-nyte-muted">
           {vendor.category} · {suspended ? "Suspended" : "Active"}
         </p>
         {error && <p className="mt-1 text-xs text-red-400">{error}</p>}
-      </div>
-      <Button
-        size="sm"
-        variant={suspended ? "primary" : "ghost"}
-        disabled={loading}
-        onClick={toggle}
-      >
-        {loading ? "..." : suspended ? "Reinstate" : "Suspend"}
-      </Button>
-    </li>
+      </TableCell>
+      <TableCell className="text-right">
+        <Button
+          size="sm"
+          variant={suspended ? "primary" : "ghost"}
+          disabled={loading}
+          onClick={toggle}
+        >
+          {loading ? "..." : suspended ? "Reinstate" : "Suspend"}
+        </Button>
+      </TableCell>
+    </TableRow>
   );
 }

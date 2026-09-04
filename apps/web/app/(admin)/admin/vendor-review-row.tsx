@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Database } from "@nyte/shared";
 import { Button } from "@/components/ui/button";
+import { TableCell, TableRow } from "@/components/watermelon/table";
 
 type Vendor = Database["public"]["Tables"]["vendors"]["Row"];
 
@@ -42,15 +43,16 @@ export function VendorReviewRow({
   }
 
   return (
-    <li className="rounded-xl border border-nyte-border p-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm font-medium text-nyte-offwhite">{vendor.name}</p>
-          <p className="text-xs capitalize text-nyte-muted">
-            {vendor.category} · {(vendor.tier_eligibility ?? []).join(", ") || "no tiers set"}
-          </p>
-        </div>
-        <div className="flex gap-2">
+    <TableRow>
+      <TableCell>
+        <p className="font-medium text-nyte-offwhite">{vendor.name}</p>
+        <p className="text-xs capitalize text-nyte-muted">
+          {vendor.category} · {(vendor.tier_eligibility ?? []).join(", ") || "no tiers set"}
+        </p>
+        {error && <p className="mt-1 text-xs text-red-400">{error}</p>}
+      </TableCell>
+      <TableCell className="text-right">
+        <div className="flex justify-end gap-2">
           <Button size="sm" disabled={loading !== null} onClick={() => review("verified")}>
             {loading === "verified" ? "..." : "Approve"}
           </Button>
@@ -62,8 +64,7 @@ export function VendorReviewRow({
             {loading === "rejected" ? "..." : "Reject"}
           </button>
         </div>
-      </div>
-      {error && <p className="mt-2 text-xs text-red-400">{error}</p>}
-    </li>
+      </TableCell>
+    </TableRow>
   );
 }

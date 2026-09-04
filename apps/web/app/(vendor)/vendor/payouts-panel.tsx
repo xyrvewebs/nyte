@@ -6,6 +6,14 @@ import type { Database } from "@nyte/shared";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ConnectPayoutsButton } from "./connect-payouts-button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/watermelon/table";
 
 type Vendor = Database["public"]["Tables"]["vendors"]["Row"];
 type Payout = Database["public"]["Tables"]["payouts"]["Row"];
@@ -114,19 +122,30 @@ export function PayoutsPanel({ vendor, payouts }: { vendor: Vendor; payouts: Pay
             {payouts.length === 0 ? (
               <p className="mt-2 text-sm text-nyte-muted">No payouts yet.</p>
             ) : (
-              <ul className="mt-2 space-y-2">
-                {payouts.map((p) => (
-                  <li key={p.id} className="flex items-center justify-between text-sm">
-                    <span className="text-nyte-offwhite">
-                      {formatCurrency(p.amount, p.currency)}
-                    </span>
-                    <span className={STATUS_TONE[p.status]}>{p.status}</span>
-                    <span className="text-xs text-nyte-muted">
-                      {new Date(p.created_at).toLocaleDateString()}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <div className="-mx-6 mt-2 overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Amount</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="text-right">Date</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {payouts.map((p) => (
+                      <TableRow key={p.id}>
+                        <TableCell className="text-nyte-offwhite">
+                          {formatCurrency(p.amount, p.currency)}
+                        </TableCell>
+                        <TableCell className={STATUS_TONE[p.status]}>{p.status}</TableCell>
+                        <TableCell className="text-right text-xs text-nyte-muted">
+                          {new Date(p.created_at).toLocaleDateString()}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
             )}
           </div>
         </>

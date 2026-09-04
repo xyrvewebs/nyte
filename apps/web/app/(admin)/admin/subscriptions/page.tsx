@@ -2,9 +2,18 @@ import { createClient } from "@/lib/supabase/server";
 import { getDemoRole } from "@/lib/auth/roles";
 import { Container } from "@/components/ui/container";
 import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { AdminNav } from "../admin-nav";
 import { CancelSubscriptionButton } from "./cancel-subscription-button";
 import { DEMO_ADMIN_SUBSCRIPTIONS } from "@/lib/demo/fixtures";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/watermelon/table";
 
 export default async function AdminSubscriptionsPage() {
   const isDemo = (await getDemoRole()) === "admin";
@@ -27,30 +36,43 @@ export default async function AdminSubscriptionsPage() {
         {!subscriptions || subscriptions.length === 0 ? (
           <p className="text-sm text-nyte-muted">No subscriptions yet.</p>
         ) : (
-          <ul className="space-y-3">
-            {subscriptions.map((sub) => (
-              <li
-                key={sub.id}
-                className="flex items-center justify-between rounded-xl border border-nyte-border p-4"
-              >
-                <div>
-                  <p className="text-sm font-medium text-nyte-offwhite">
-                    {sub.tier} · {sub.interval}
-                  </p>
-                  <p className="text-xs capitalize text-nyte-muted">
-                    {sub.status}
-                    {sub.current_period_end
-                      ? ` · renews/ends ${new Date(sub.current_period_end).toLocaleDateString()}`
-                      : ""}
-                  </p>
-                  <p className="mt-0.5 text-xs text-nyte-muted">user {sub.user_id}</p>
-                </div>
-                {(sub.status === "active" || sub.status === "trialing") && (
-                  <CancelSubscriptionButton userId={sub.user_id} />
-                )}
-              </li>
-            ))}
-          </ul>
+          <div className="-mx-6 overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Plan</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>User</TableHead>
+                  <TableHead className="text-right">Action</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {subscriptions.map((sub) => (
+                  <TableRow key={sub.id}>
+                    <TableCell className="text-nyte-offwhite capitalize">
+                      {sub.tier} · {sub.interval}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={sub.status === "active" ? "new" : "neutral"}>
+                        {sub.status}
+                      </Badge>
+                      {sub.current_period_end && (
+                        <p className="mt-0.5 text-xs text-nyte-muted">
+                          renews/ends {new Date(sub.current_period_end).toLocaleDateString()}
+                        </p>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-xs text-nyte-muted">{sub.user_id}</TableCell>
+                    <TableCell className="text-right">
+                      {(sub.status === "active" || sub.status === "trialing") && (
+                        <CancelSubscriptionButton userId={sub.user_id} />
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         )}
       </Card>
     </Container>
