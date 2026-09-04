@@ -3,6 +3,23 @@ import { createServerClient } from "@supabase/ssr";
 import { publicOrigin } from "@/lib/public-origin";
 
 export async function middleware(request: NextRequest) {
+  // "nyte_demo_role" must match DEMO_COOKIE in lib/auth/roles.ts — inlined
+  // rather than imported so this edge-runtime middleware never pulls in
+  // that module's next/headers/next/navigation/supabase-js dependencies.
+  //
+  // Checked BEFORE the real Supabase call, not after: this used to always
+  // call supabase.auth.getUser() first regardless of the demo cookie, which
+  // is fine when Supabase is healthy but catastrophic when it's genuinely
+  // unreachable — every gated request then paid a full dead-host network
+  // timeout here on top of the same check happening again in the route
+  // group's layout and the page itself. A demo cookie only exists because
+  // someone explicitly chose the no-backend fallback, so skip the real
+  // check entirely while it's set.
+  const hasDemoSession = Boolean(request.cookies.get("nyte_demo_role")?.value);
+  if (hasDemoSession) {
+    return NextResponse.next({ request });
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -31,14 +48,7 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // "nyte_demo_role" must match DEMO_COOKIE in lib/auth/roles.ts — inlined
-  // rather than imported so this edge-runtime middleware never pulls in
-  // that module's next/headers/next/navigation/supabase-js dependencies.
-  // A real user always wins; the demo cookie is only ever a fallback for
-  // when Supabase itself is unreachable and there's no real session to check.
-  const hasDemoSession = Boolean(request.cookies.get("nyte_demo_role")?.value);
-
-  if (!user && !hasDemoSession) {
+  if (!user) {
     // new URL("/sign-in", request.url) resolves against Netlify's internal
     // per-deploy invocation host (not the public domain) and sends browsers
     // to an unreachable address — see lib/public-origin.ts.

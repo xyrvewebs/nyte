@@ -33,14 +33,23 @@ function buildDemoUser(role: DemoRole): User {
 }
 
 export async function getSessionUser() {
+  // Check the demo cookie BEFORE attempting a real Supabase call, not after
+  // — this used to try the real check first every time, which is fine when
+  // Supabase is healthy but catastrophic when it's genuinely unreachable
+  // (a demo session then pays a full dead-host network timeout on every
+  // call — and this function gets called 2-3 times per page load, via
+  // middleware, the route group's layout, and the page itself). A demo
+  // cookie only exists because someone explicitly chose the no-backend
+  // fallback, so it's fine for it to take priority while active — exiting
+  // demo mode (clearing the cookie) is one click away.
+  const demoRole = await getDemoRole();
+  if (demoRole) return buildDemoUser(demoRole);
+
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (user) return user;
-
-  const demoRole = await getDemoRole();
-  return demoRole ? buildDemoUser(demoRole) : null;
+  return user;
 }
 
 /**
