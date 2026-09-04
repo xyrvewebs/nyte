@@ -151,17 +151,17 @@ const AccordionItem: FC<AccordionItemProps> = ({
         >
           <button
             onClick={() => setOpenId(isOpen ? null : item.id)}
-            className="flex w-full cursor-pointer items-center justify-between px-[12px] py-[10px]"
+            className="flex w-full min-w-0 cursor-pointer items-center justify-between gap-3 px-[12px] py-[10px]"
           >
-            <div className="flex items-center gap-[12px]">
-              {item.icon}
+            <div className="flex min-w-0 items-center gap-[12px]">
+              <span className="flex-shrink-0">{item.icon}</span>
 
-              <span className="text-sm font-bold text-nyte-offwhite md:text-lg">
+              <span className="truncate text-sm font-bold text-nyte-offwhite md:text-lg">
                 {item.title}
               </span>
             </div>
 
-            <motion.div animate={{ rotate: isOpen ? 180 : 0 }}>
+            <motion.div className="flex-shrink-0" animate={{ rotate: isOpen ? 180 : 0 }}>
               <ChevronDown className="size-5 text-nyte-muted md:size-[1.625rem]" />
             </motion.div>
           </button>

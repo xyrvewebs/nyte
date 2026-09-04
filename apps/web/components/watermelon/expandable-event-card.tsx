@@ -1,10 +1,16 @@
-// Sourced from Watermelon UI (registry.watermelon.sh/r/expandable-event-card.json),
-// unmodified — kept diffable against upstream. Uses shadcn's semantic tokens
-// (bg-card, text-foreground, bg-primary, etc.), which globals.css maps onto
-// NYTE's actual palette, so this renders on-brand with no per-component restyle.
+// Sourced from Watermelon UI (registry.watermelon.sh/r/expandable-event-card.json).
+// Uses shadcn's semantic tokens (bg-card, text-foreground, bg-primary, etc.),
+// which globals.css maps onto NYTE's actual palette, so this renders on-brand
+// with no per-component restyle.
+//
+// Modified from upstream: the trigger card had no keyboard affordance at all
+// (onClick only, no role/tabIndex/onKeyDown) and the expanded view had no
+// dialog semantics, no Escape-to-close, and no focus management — added
+// below. layoutId is now derived from useId() rather than the title prop, so
+// two cards that happen to share a title can't collide.
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 
 interface ExpandableCardProps {
@@ -21,14 +27,36 @@ export default function ExpandableEventCard({
   content
 }: ExpandableCardProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const layoutId = `expandable-event-card-${title}`;
+  const uid = useId();
+  const layoutId = `expandable-event-card-${uid}`;
+  const titleId = `expandable-event-card-title-${uid}`;
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setIsOpen(false);
+    }
+    document.addEventListener("keydown", onKeyDown);
+    panelRef.current?.focus();
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [isOpen]);
 
   return (
     <>
       <motion.div
         layoutId={layoutId}
+        role="button"
+        tabIndex={0}
+        aria-haspopup="dialog"
         onClick={() => setIsOpen(true)}
-        className="cursor-pointer overflow-hidden rounded-xl bg-card border border-border hover:border-primary/30 transition-colors group shadow-sm"
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setIsOpen(true);
+          }
+        }}
+        className="cursor-pointer overflow-hidden rounded-xl bg-card border border-border hover:border-primary/30 transition-colors group shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
       >
         <motion.div layoutId={`image-container-${layoutId}`} className="relative h-48 w-full overflow-hidden">
           <motion.img
@@ -55,7 +83,12 @@ export default function ExpandableEventCard({
             />
             <motion.div
               layoutId={layoutId}
-              className="relative w-full max-w-2xl bg-card rounded-2xl overflow-hidden border border-border z-10 flex flex-col shadow-xl"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby={titleId}
+              ref={panelRef}
+              tabIndex={-1}
+              className="relative w-full max-w-2xl bg-card rounded-2xl overflow-hidden border border-border z-10 flex flex-col shadow-xl focus-visible:outline-none"
             >
               <button
                 onClick={() => setIsOpen(false)}
@@ -74,7 +107,7 @@ export default function ExpandableEventCard({
               </motion.div>
 
               <div className="p-6 sm:p-8 overflow-y-auto custom-scrollbar">
-                <motion.h3 layoutId={`title-${layoutId}`} className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground mb-2">{title}</motion.h3>
+                <motion.h3 id={titleId} layoutId={`title-${layoutId}`} className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground mb-2">{title}</motion.h3>
                 <motion.p layoutId={`desc-${layoutId}`} className="text-primary text-xs font-medium tracking-wide uppercase mb-6">{description}</motion.p>
                 <motion.div
                   initial={{ opacity: 0, y: 20, filter: 'blur(4px)' }}

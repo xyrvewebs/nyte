@@ -9,6 +9,21 @@ test.describe("on-the-town demo flow", () => {
     await expect(page.getByText("NYTE Signature Gold Flask")).toBeVisible();
   });
 
+  test("expandable card opens via keyboard and closes on Escape", async ({ page }) => {
+    await page.goto("/on-the-town");
+
+    const card = page.getByRole("button", { name: "Diamond Rooftop Soirée" });
+    await card.focus();
+    await page.keyboard.press("Enter");
+
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toBeFocused();
+
+    await page.keyboard.press("Escape");
+    await expect(dialog).not.toBeVisible();
+  });
+
   test("selecting all three updates the package bar and cart", async ({ page }) => {
     await page.goto("/on-the-town");
 

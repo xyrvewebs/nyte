@@ -48,7 +48,9 @@ export const config = {
   // "/gifting/new" only (not "/gifting/:path*") — bare "/gifting" is the
   // public marketing pitch page in (marketing)/gifting/page.tsx (its own CTA
   // deliberately points signed-out visitors to /sign-up); only the actual
-  // gift-creation form at /gifting/new needs a session, and has no guard of
-  // its own, so this is the only gate protecting it.
+  // gift-creation form at /gifting/new needs a session. That page also lives
+  // under (member), so requireRole("member") in (member)/layout.tsx guards
+  // it independently of this matcher too — this isn't its only gate, just
+  // the one that runs before the redirect to the member layout at all.
   matcher: ["/account/:path*", "/gifting/new", "/vendor", "/admin/:path*"],
 };

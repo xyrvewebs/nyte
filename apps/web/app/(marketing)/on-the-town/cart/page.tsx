@@ -94,6 +94,7 @@ export default function OnTheTownCartPage() {
                 </span>
                 <button
                   onClick={() => remove(item.id)}
+                  aria-label={`Remove ${item.name}`}
                   className="cursor-pointer text-[11px] text-nyte-muted/60 transition-colors duration-snap hover:text-red-400"
                 >
                   Remove

@@ -35,3 +35,6 @@ apps/web/blob-report/
 .claude/skills/
 .claude/settings.local.json
 graphify-out/
+
+# Local Netlify folder
+.netlify
