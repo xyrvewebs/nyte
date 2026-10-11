@@ -8,10 +8,11 @@ import { Card } from "@/components/ui/card";
 import { AcceptInvitePanel } from "./accept-invite-panel";
 
 export default async function VendorStaffAcceptPage({
-  params,
+  params: paramsPromise,
 }: {
-  params: { token: string };
+  params: Promise<{ token: string }>;
 }) {
+  const params = await paramsPromise;
   const isDemo = (await getDemoRole()) !== null;
 
   const invite = isDemo

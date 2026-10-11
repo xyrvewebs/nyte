@@ -34,7 +34,12 @@ function itemPhotoUrl(itemId: string): string {
   return `https://picsum.photos/seed/nyte-item-${itemId.slice(0, 12)}/160/160`;
 }
 
-export default async function StorePage({ params }: { params: { vendorId: string } }) {
+export default async function StorePage({
+  params: paramsPromise,
+}: {
+  params: Promise<{ vendorId: string }>;
+}) {
+  const params = await paramsPromise;
   const isDemo = (await getDemoRole()) === "member";
 
   if (isDemo) {
