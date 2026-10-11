@@ -103,6 +103,12 @@ export interface Database {
           photo_urls: string[];
           payout_schedule: "manual" | "daily" | "weekly";
           suspended_at: string | null;
+          legal_name: string | null;
+          website_url: string | null;
+          support_phone: string | null;
+          addresses: string[];
+          bio: string | null;
+          logo_url: string | null;
           created_at: string;
         };
         Insert: Partial<Database["public"]["Tables"]["vendors"]["Row"]> & { name: string };
@@ -479,6 +485,54 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["gift_waitlist"]["Row"]>;
         Relationships: [];
       };
+      deals: {
+        Row: {
+          id: string;
+          vendor_id: string;
+          headline: string;
+          whats_included: string[];
+          original_price: number;
+          promo_price: number;
+          inventory_cap: number | null;
+          max_per_user: number;
+          expires_at: string;
+          blackout_dates: string[];
+          min_age: number | null;
+          booking_requirements: string | null;
+          location_restrictions: string | null;
+          active: boolean;
+          created_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["deals"]["Row"]> & {
+          vendor_id: string;
+          headline: string;
+          original_price: number;
+          promo_price: number;
+          expires_at: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["deals"]["Row"]>;
+        Relationships: [];
+      };
+      deal_claims: {
+        Row: {
+          id: string;
+          deal_id: string;
+          user_id: string;
+          code: string;
+          request_id: string;
+          status: "claimed" | "redeemed";
+          claimed_at: string;
+          redeemed_at: string | null;
+          redeemed_by: string | null;
+        };
+        Insert: Partial<Database["public"]["Tables"]["deal_claims"]["Row"]> & {
+          deal_id: string;
+          user_id: string;
+          request_id: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["deal_claims"]["Row"]>;
+        Relationships: [];
+      };
       store_items: {
         Row: {
           id: string;
@@ -662,6 +716,30 @@ export interface Database {
         Args: { p_user_id: string; p_base_amount: number; p_source_ref: string };
         Returns: Database["public"]["Tables"]["nytecoin_ledger"]["Row"];
       };
+      claim_deal: {
+        Args: { p_user_id: string; p_deal_id: string; p_request_id: string };
+        Returns: Database["public"]["Tables"]["deal_claims"]["Row"];
+      };
+      redeem_deal_claim: {
+        Args: { p_code: string; p_vendor_id: string; p_staff_user_id: string; p_local_date: string };
+        Returns: { claim_id: string; redeemed_at: string; already_redeemed: boolean }[];
+      };
+      list_my_deal_claims: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string;
+          code: string;
+          status: "claimed" | "redeemed";
+          claimed_at: string;
+          redeemed_at: string | null;
+          headline: string;
+          promo_price: number;
+          original_price: number;
+          expires_at: string;
+          blackout_dates: string[];
+          vendor_name: string;
+        }[];
+      };
       list_public_vendors: {
         Args: { p_category: string };
         Returns: {
@@ -688,6 +766,7 @@ export interface Database {
           photo_urls: string[];
           tier_eligibility: ("silver" | "gold" | "platinum" | "diamond")[];
           created_at: string;
+          logo_url: string | null;
         }[];
       };
       search_public_vendors: {

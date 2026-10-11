@@ -22,6 +22,7 @@ const NAV_LINKS = [
   { href: "/account/rewards", label: "Rewards" },
   { href: "/account/orders", label: "Orders" },
   { href: "/account/bookings", label: "Bookings" },
+  { href: "/account/deals", label: "My deals" },
   { href: "/account/gifts", label: "Gifts" },
   { href: "/account/concierge", label: "Concierge" },
 ] as const;

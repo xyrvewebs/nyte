@@ -49,6 +49,39 @@ export function VendorReviewRow({
         <p className="text-xs capitalize text-nyte-muted">
           {vendor.category} · {(vendor.tier_eligibility ?? []).join(", ") || "no tiers set"}
         </p>
+        {vendor.legal_name && <p className="mt-1 text-xs text-nyte-muted">Legal: {vendor.legal_name}</p>}
+        {(vendor.website_url || vendor.support_phone) && (
+          <p className="text-xs text-nyte-muted">
+            {vendor.website_url && (
+              <a href={vendor.website_url} target="_blank" rel="noopener noreferrer" className="hover:text-nyte-gold">
+                {vendor.website_url}
+              </a>
+            )}
+            {vendor.website_url && vendor.support_phone && " · "}
+            {vendor.support_phone}
+          </p>
+        )}
+        {/* Spec rules a script can't check (e.g. no text overlays on the hero) are judged here. */}
+        {(vendor.logo_url || vendor.photo_urls[0]) && (
+          <div className="mt-2 flex items-center gap-2">
+            {vendor.logo_url && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={vendor.logo_url} alt="Logo" className="h-10 w-10 rounded bg-white/5 object-contain" />
+            )}
+            {vendor.photo_urls[0] && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={vendor.photo_urls[0]} alt="Hero" className="aspect-video h-10 rounded object-cover" />
+            )}
+            {vendor.photo_urls.length > 1 && (
+              <span className="text-xs text-nyte-muted">+{vendor.photo_urls.length - 1} gallery</span>
+            )}
+          </div>
+        )}
+        {vendor.addresses.map((a) => (
+          <p key={a} className="text-xs text-nyte-muted">
+            {a}
+          </p>
+        ))}
         {error && <p className="mt-1 text-xs text-red-400">{error}</p>}
       </TableCell>
       <TableCell className="text-right">

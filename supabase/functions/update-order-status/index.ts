@@ -62,7 +62,7 @@ Deno.serve(async (req) => {
           p_base_amount: order.total_amount,
           p_source_ref: `order:${order.id}`,
         })
-        .single();
+        .single<{ amount: number }>();
       // A buyer with no active paid tier has no multiplier to look up —
       // that must not block fulfillment, NYTECoin is a bonus, not a gate.
       if (accrueErr && !accrueErr.message.includes("No NYTECoin multiplier found")) {

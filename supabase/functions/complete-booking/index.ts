@@ -59,7 +59,7 @@ Deno.serve(async (req) => {
           p_base_amount: final_amount,
           p_source_ref: `booking:${booking.id}`,
         })
-        .single();
+        .single<{ amount: number }>();
       if (accrueErr) throw accrueErr;
       nytecoinEarned = entry?.amount ?? 0;
     } catch (accrueErr) {

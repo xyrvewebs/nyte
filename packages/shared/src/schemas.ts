@@ -93,7 +93,20 @@ const hoursDaySchema = z.object({
 
 export const hoursSchema = z.record(z.string(), hoursDaySchema);
 
+// Business identity fields from the vendor launch checklist. Limits mirror the
+// CHECK constraints in migration 0065. Empty string = clear the field.
+const vendorBusinessFields = {
+  legal_name: z.string().trim().max(200).optional(),
+  website_url: z
+    .union([z.literal(""), z.string().trim().max(500).regex(/^https?:\/\/\S+\.\S+$/i, "Website must be a full http(s):// URL")])
+    .optional(),
+  support_phone: z.union([z.literal(""), phoneSchema]).optional(),
+  addresses: z.array(z.string().trim().min(1).max(300)).max(20).optional(),
+  bio: z.string().trim().max(500).optional(),
+};
+
 export const createVendorSchema = z.object({
+  ...vendorBusinessFields,
   name: z.string().min(1),
   category: z.enum(VENDOR_CATEGORIES),
   tier_eligibility: z.array(z.enum(TIERS)),
@@ -105,13 +118,17 @@ export const createVendorSchema = z.object({
 export type CreateVendorInput = z.infer<typeof createVendorSchema>;
 
 export const updateVendorSchema = z.object({
+  ...vendorBusinessFields,
   name: z.string().min(1).optional(),
   category: z.enum(VENDOR_CATEGORIES).optional(),
   tier_eligibility: z.array(z.enum(TIERS)).optional(),
   hours: hoursSchema.optional(),
   lat: z.number().optional(),
   lng: z.number().optional(),
-  photo_urls: z.array(z.string().url()).optional(),
+  // Hero + up to 4 gallery photos (migration 0068). update-vendor also
+  // requires new URLs to be in this vendor's vendor-photos folder.
+  photo_urls: z.array(z.string().url()).max(5).optional(),
+  logo_url: z.union([z.literal(""), z.string().url()]).optional(),
   resubmit: z.boolean().optional(),
   payout_schedule: z.enum(["manual", "daily", "weekly"]).optional(),
 });
@@ -314,3 +331,52 @@ export const markNotificationReadSchema = z.object({
 });
 
 export type MarkNotificationReadInput = z.infer<typeof markNotificationReadSchema>;
+
+// Mirrors parseDeal in supabase/functions/_shared/deals.ts and migration 0066.
+const money = z.number().nonnegative().max(100000).multipleOf(0.01);
+
+export const createDealSchema = z
+  .object({
+    headline: z.string().trim().min(1).max(80),
+    whats_included: z.array(z.string().trim().min(1).max(120)).max(10).optional(),
+    original_price: money.positive(),
+    promo_price: money,
+    inventory_cap: z.number().int().min(1).max(1_000_000).nullable().optional(),
+    max_per_user: z.number().int().min(1).max(10),
+    expires_at: z.string().datetime(),
+    blackout_dates: z
+      .array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/))
+      .max(100)
+      .optional(),
+    min_age: z.number().int().min(1).max(99).nullable().optional(),
+    booking_requirements: z.string().max(500).optional(),
+    location_restrictions: z.string().max(500).optional(),
+  })
+  .refine((d) => d.promo_price < d.original_price, {
+    message: "Promo price must be less than the original price",
+    path: ["promo_price"],
+  });
+
+export type CreateDealInput = z.infer<typeof createDealSchema>;
+
+export const updateDealSchema = z.object({
+  deal_id: z.string().uuid(),
+  active: z.boolean(),
+});
+
+export type UpdateDealInput = z.infer<typeof updateDealSchema>;
+
+export const claimDealSchema = z.object({
+  deal_id: z.string().uuid(),
+  request_id: z.string().uuid(),
+});
+
+export type ClaimDealInput = z.infer<typeof claimDealSchema>;
+
+export const redeemDealClaimSchema = z.object({
+  code: z.string().regex(/^deal_[0-9a-f]{32}$/, "Invalid code"),
+  local_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  confirm: z.boolean(),
+});
+
+export type RedeemDealClaimInput = z.infer<typeof redeemDealClaimSchema>;

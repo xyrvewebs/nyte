@@ -1,5 +1,6 @@
 import { getSupabaseAdmin, getSupabaseForRequest } from "../_shared/supabaseAdmin.ts";
 import { internalCorsHeaders } from "../_shared/cors.ts";
+import { parseBusinessFields } from "../_shared/vendorProfile.ts";
 
 const VENDOR_CATEGORIES = ["nightlife", "restaurant", "hotel", "beauty", "transportation", "events"];
 const TIERS = ["silver", "gold", "platinum", "diamond"];
@@ -13,8 +14,13 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { name, category, tier_eligibility, hours, lat, lng } = await req.json();
+    const body = await req.json();
+    const { name, category, tier_eligibility, hours, lat, lng } = body;
 
+    const business = parseBusinessFields(body);
+    if ("error" in business) {
+      return jsonError(business.error, 400);
+    }
     if (typeof name !== "string" || name.trim().length === 0) {
       return jsonError("name is required", 400);
     }
@@ -60,6 +66,7 @@ Deno.serve(async (req) => {
         hours: hours ?? null,
         location: hasLocation ? `POINT(${lng} ${lat})` : null,
         kyb_status: "pending",
+        ...business.fields,
       })
       .select("id")
       .single();
