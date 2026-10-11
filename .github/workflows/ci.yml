@@ -74,6 +74,9 @@ jobs:
     name: Secret scan (gitleaks)
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read # on PR runs the action lists the PR's commits
     steps:
       - uses: actions/checkout@v4
         with:
