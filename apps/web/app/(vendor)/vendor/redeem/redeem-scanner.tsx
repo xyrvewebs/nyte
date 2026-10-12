@@ -5,6 +5,8 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { TierBadge } from "@/components/ui/tier-badge";
 import { QrCamera } from "./qr-camera";
+import { DealClaimRedeem } from "./deal-claim-redeem";
+import { postWithRetry } from "./post-with-retry";
 
 type Tier = "silver" | "gold" | "platinum" | "diamond";
 
@@ -24,31 +26,10 @@ type RedeemResult = {
   overage: number;
 };
 
-type Step = "scanning" | "loading" | "preview" | "success" | "error";
+type Step = "scanning" | "loading" | "preview" | "success" | "error" | "deal";
 
 function formatCurrency(amount: number, currency: string) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency }).format(amount);
-}
-
-/**
- * Retries once on an actual network failure (fetch throwing, e.g. flaky
- * wifi) — never on a clean server response, since a 400 "expired"/"used"
- * answer retrying with the same body would just fail again identically.
- */
-async function postWithRetry(url: string, body: unknown) {
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      return res;
-    } catch (err) {
-      if (attempt === 1) throw err;
-    }
-  }
-  throw new Error("unreachable");
 }
 
 export function RedeemScanner() {
@@ -64,6 +45,11 @@ export function RedeemScanner() {
 
   const handleToken = useCallback(async (scannedToken: string) => {
     setToken(scannedToken);
+    // Member deal claims carry a "deal_" code; everything else is a gift token.
+    if (scannedToken.startsWith("deal_")) {
+      setStep("deal");
+      return;
+    }
     setStep("loading");
     setError(null);
     try {
@@ -139,10 +125,14 @@ export function RedeemScanner() {
       <div>
         <QrCamera onToken={handleToken} />
         <p className="mt-3 text-center text-sm text-nyte-muted">
-          Point the camera at the recipient&apos;s QR code.
+          Point the camera at the member&apos;s deal or gift QR code.
         </p>
       </div>
     );
+  }
+
+  if (step === "deal" && token) {
+    return <DealClaimRedeem code={token} onDone={reset} />;
   }
 
   if (step === "loading") {

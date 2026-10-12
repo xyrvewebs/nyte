@@ -53,6 +53,7 @@ test.describe("demo mode — member", () => {
     "/account/bookings",
     "/account/cart",
     "/account/concierge",
+    "/account/deals",
     "/account/gifts",
     "/account/orders",
     "/account/settings",
@@ -77,6 +78,42 @@ test.describe("demo mode — member", () => {
     await expect(page).toHaveURL(/\/account\/shop\/demo-venue-aerie/);
     await expect(page.getByRole("heading", { name: "The Aerie Rooftop" })).toBeVisible();
     await expect(page.getByText("VIP Entry")).toBeVisible();
+  });
+
+  test("store page lists live deals only, with fine print", async ({ page }) => {
+    await page.goto("/account/shop/demo-venue-aerie");
+    await expect(page.getByRole("heading", { name: "Deals" })).toBeVisible();
+    await expect(page.getByText(/Skyline Sunset Hour/)).toBeVisible();
+    await expect(page.getByText("42% off")).toBeVisible();
+    // demo-deal-2 is paused — members must not see it.
+    await expect(page.getByText(/Rooftop booth for 4/)).toHaveCount(0);
+
+    await page.getByText("Fine print").click();
+    await expect(page.getByText("Ages 21+ only.")).toBeVisible();
+    await expect(page.getByText("Not valid on Dec 31, 2026.")).toBeVisible();
+  });
+
+  test("store page shows the gallery and external images aren't blocked by CSP", async ({ page }) => {
+    const blocked: string[] = [];
+    page.on("console", (msg) => {
+      if (/img-src/.test(msg.text())) blocked.push(msg.text());
+    });
+    await page.goto("/account/shop/demo-venue-aerie");
+    await expect(page.getByAltText(/The Aerie Rooftop photo \d/)).toHaveCount(2);
+    expect(blocked, blocked.join("\n")).toEqual([]);
+  });
+
+  test("claiming a deal shows the demo notice instead of calling the API", async ({ page }) => {
+    await page.goto("/account/shop/demo-venue-aerie");
+    await page.getByRole("button", { name: "Claim deal" }).click();
+    await expect(page.getByText("Demo mode — not wired to a backend.")).toBeVisible();
+  });
+
+  test("my deals shows a QR for live claims and history for used ones", async ({ page }) => {
+    await page.getByRole("link", { name: "My deals" }).first().click();
+    await expect(page).toHaveURL(/\/account\/deals$/);
+    await expect(page.getByAltText(/Deal QR code/)).toHaveCount(1);
+    await expect(page.getByText("Used Sep 26, 2026")).toBeVisible();
   });
 
   test("add-to-cart shows the demo notice instead of calling the API", async ({ page }) => {
@@ -167,6 +204,74 @@ test.describe("demo mode — vendor", () => {
 
     // Analytics fetches via /api/vendor-analytics client-side — wait for it.
     await expect(page.getByText("128", { exact: true })).toBeVisible({ timeout: 10_000 });
+  });
+
+  test("profile shows business identity fields", async ({ page }) => {
+    await enterDemo(page, "vendor");
+    await expect(page.getByRole("textbox", { name: "Legal business name" })).toHaveValue(
+      "Aerie Hospitality LLC"
+    );
+    await expect(page.getByRole("textbox", { name: "Customer support phone" })).toHaveValue(
+      "+12125550142"
+    );
+  });
+
+  test("image uploads are checked against the creative-asset spec", async ({ page }) => {
+    await enterDemo(page, "vendor");
+
+    // Real encoded images, drawn on a canvas, so the uploader's decode runs for real.
+    async function makeImage(w: number, h: number, type: "image/png" | "image/jpeg", transparent: boolean) {
+      const dataUrl = await page.evaluate(
+        ({ w, h, type, transparent }) => {
+          const c = document.createElement("canvas");
+          c.width = w;
+          c.height = h;
+          const ctx = c.getContext("2d")!;
+          ctx.fillStyle = "#C9A227";
+          if (transparent) ctx.fillRect(w / 4, h / 4, w / 2, h / 2);
+          else ctx.fillRect(0, 0, w, h);
+          return c.toDataURL(type);
+        },
+        { w, h, type, transparent }
+      );
+      const ext = type === "image/png" ? "png" : "jpg";
+      return { name: `test-${w}x${h}.${ext}`, mimeType: type, buffer: Buffer.from(dataUrl.split(",")[1], "base64") };
+    }
+    const input = (label: RegExp) => page.locator("label", { hasText: label }).locator('input[type="file"]');
+
+    await input(/Add logo/).setInputFiles(await makeImage(100, 100, "image/png", true));
+    await expect(page.getByText(/Logo must be at least 512×512px \(this one is 100×100px\)/)).toBeVisible();
+
+    await input(/Add logo/).setInputFiles(await makeImage(512, 512, "image/png", false));
+    await expect(page.getByText(/Logo needs a transparent background/)).toBeVisible();
+
+    await input(/Replace hero/).setInputFiles(await makeImage(2400, 1800, "image/jpeg", false));
+    await expect(page.getByText(/Hero image must be 16:9 landscape/)).toBeVisible();
+
+    // A valid image passes every check and only then hits the demo guard.
+    await input(/Replace hero/).setInputFiles(await makeImage(1920, 1080, "image/jpeg", false));
+    await expect(page.getByText("Demo mode — not wired to a backend.")).toBeVisible();
+  });
+
+  test("the QR scanner page is allowed to use the camera", async ({ page }) => {
+    await enterDemo(page, "vendor");
+    const response = await page.goto("/vendor/redeem");
+    expect(response?.headers()["permissions-policy"]).toContain("camera=(self)");
+  });
+
+  test("deals panel lists deals and publishing hits the demo guard", async ({ page }) => {
+    await enterDemo(page, "vendor");
+    await expect(page.getByText(/Skyline Sunset Hour/)).toBeVisible();
+    await expect(page.getByText("Paused")).toBeVisible();
+    await expect(page.getByText(/59 of 200 claimed · 21 redeemed/)).toBeVisible();
+
+    await page.getByRole("button", { name: "New deal" }).click();
+    await page.getByRole("textbox", { name: "Headline" }).fill("Test deal");
+    await page.getByRole("spinbutton", { name: "Regular price ($)" }).fill("100");
+    await page.getByRole("spinbutton", { name: "NYTE deal price ($)" }).fill("50");
+    await page.getByLabel("Ends on").fill("2027-12-31");
+    await page.getByRole("button", { name: "Publish deal" }).click();
+    await expect(page.getByText(/Demo mode/)).toBeVisible();
   });
 });
 

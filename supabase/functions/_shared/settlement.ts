@@ -79,7 +79,7 @@ export async function runVendorSettlement(
   const { data: payout, error: payoutErr } = await admin
     .schema("app")
     .rpc("create_vendor_payout", { p_vendor_id: vendor.id })
-    .single();
+    .single<Payout>();
   if (payoutErr) throw payoutErr;
   // Same non-SETOF caveat as get_active_vendor_offer: a SQL NULL return
   // (nothing to settle) comes back as a single all-null row, not an

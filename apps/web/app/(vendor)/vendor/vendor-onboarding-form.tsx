@@ -5,7 +5,13 @@ import { useRouter } from "next/navigation";
 import type { Tier, VendorCategory } from "@nyte/shared";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { VendorProfileFields, type Hours } from "./vendor-profile-fields";
+import {
+  VendorProfileFields,
+  businessFieldsFrom,
+  businessFieldsPayload,
+  type BusinessFields,
+  type Hours,
+} from "./vendor-profile-fields";
 
 export function VendorOnboardingForm() {
   const router = useRouter();
@@ -15,6 +21,7 @@ export function VendorOnboardingForm() {
   const [hours, setHours] = useState<Hours>({});
   const [lat, setLat] = useState("");
   const [lng, setLng] = useState("");
+  const [business, setBusiness] = useState<BusinessFields>(businessFieldsFrom());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,6 +40,7 @@ export function VendorOnboardingForm() {
           hours,
           lat: lat ? Number(lat) : undefined,
           lng: lng ? Number(lng) : undefined,
+          ...businessFieldsPayload(business),
         }),
       });
       const data = await res.json();
@@ -66,6 +74,8 @@ export function VendorOnboardingForm() {
           setLat={setLat}
           lng={lng}
           setLng={setLng}
+          business={business}
+          setBusiness={setBusiness}
         />
 
         {error && <p className="mt-4 text-sm text-red-400">{error}</p>}

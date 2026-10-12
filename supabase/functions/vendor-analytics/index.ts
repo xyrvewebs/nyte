@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
 
     const visitsByRecipient = new Map<string, number>();
     for (const r of rows) {
-      const recipientId = (r.gifts as { recipient_id: string | null } | null)?.recipient_id;
+      const recipientId = (r.gifts as unknown as { recipient_id: string | null } | null)?.recipient_id;
       if (!recipientId) continue;
       visitsByRecipient.set(recipientId, (visitsByRecipient.get(recipientId) ?? 0) + 1);
     }

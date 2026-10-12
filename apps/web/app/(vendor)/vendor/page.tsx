@@ -8,6 +8,7 @@ import { VendorProfileEditor } from "./vendor-profile-editor";
 import { StaffManager } from "./staff-manager";
 import { PayoutsPanel } from "./payouts-panel";
 import { OffersManager } from "./offers-manager";
+import { DealsManager, type ClaimCounts } from "./deals-manager";
 import { VendorAnalytics } from "./vendor-analytics";
 import { UpcomingBookings } from "./upcoming-bookings";
 import { StoreItemsManager } from "./store-items-manager";
@@ -18,11 +19,26 @@ import {
   DEMO_PENDING_INVITES,
   DEMO_PAYOUTS,
   DEMO_VENDOR_OFFERS,
+  DEMO_DEALS,
+  DEMO_DEAL_CLAIM_ROWS,
   DEMO_BOOKINGS,
   DEMO_STORE_ITEMS,
   DEMO_ORDERS,
   DEMO_VENDOR_ID,
 } from "@/lib/demo/fixtures";
+
+// Server-side on purpose: a function exported from a "use client" module
+// can't be called from this Server Component. "claimed" counts every claim
+// (a redeemed one was claimed first).
+function tallyClaims(rows: { deal_id: string; status: "claimed" | "redeemed" }[]): ClaimCounts {
+  const counts: ClaimCounts = {};
+  for (const r of rows) {
+    const c = (counts[r.deal_id] ??= { claimed: 0, redeemed: 0 });
+    c.claimed++;
+    if (r.status === "redeemed") c.redeemed++;
+  }
+  return counts;
+}
 
 const KYB_BANNER: Record<string, { tone: "notice" | "default"; text: string }> = {
   pending: {
@@ -61,6 +77,7 @@ export default async function VendorDashboard() {
         <div className="mt-8 grid gap-8 lg:grid-cols-3">
           <div className="space-y-6 lg:col-span-2">
             <VendorProfileEditor vendor={vendor} />
+            <DealsManager deals={DEMO_DEALS} claimCounts={tallyClaims(DEMO_DEAL_CLAIM_ROWS)} />
           </div>
 
           <div className="space-y-6">
@@ -139,6 +156,7 @@ export default async function VendorDashboard() {
     { data: upcomingBookings },
     { data: storeItems },
     { data: orders },
+    { data: deals },
   ] = await Promise.all([
     supabase.from("vendor_staff").select("*").eq("vendor_id", vendor.id),
     supabase
@@ -175,7 +193,24 @@ export default async function VendorDashboard() {
       .eq("vendor_id", vendor.id)
       .in("status", ["paid", "preparing", "ready"])
       .order("created_at", { ascending: true }),
+    supabase
+      .from("deals")
+      .select("*")
+      .eq("vendor_id", vendor.id)
+      .order("created_at", { ascending: false }),
   ]);
+
+  // ponytail: tallies rows client-side; switch to a count RPC if a vendor
+  // passes tens of thousands of claims.
+  const { data: claimRows } = deals?.length
+    ? await supabase
+        .from("deal_claims")
+        .select("deal_id, status")
+        .in(
+          "deal_id",
+          deals.map((d) => d.id)
+        )
+    : { data: [] };
 
   const banner = KYB_BANNER[vendor.kyb_status];
 
@@ -199,6 +234,7 @@ export default async function VendorDashboard() {
       <div className="mt-8 grid gap-8 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <VendorProfileEditor vendor={vendor} />
+          <DealsManager deals={deals ?? []} claimCounts={tallyClaims(claimRows ?? [])} />
         </div>
 
         <div className="space-y-6">

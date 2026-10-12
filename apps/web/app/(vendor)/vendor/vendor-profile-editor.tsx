@@ -5,7 +5,13 @@ import { useRouter } from "next/navigation";
 import type { Database, Tier, VendorCategory } from "@nyte/shared";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { VendorProfileFields, type Hours } from "./vendor-profile-fields";
+import {
+  VendorProfileFields,
+  businessFieldsFrom,
+  businessFieldsPayload,
+  type BusinessFields,
+  type Hours,
+} from "./vendor-profile-fields";
 import { PhotoUploader } from "./photo-uploader";
 
 type Vendor = Database["public"]["Tables"]["vendors"]["Row"];
@@ -20,7 +26,9 @@ export function VendorProfileEditor({ vendor }: { vendor: Vendor }) {
   const [hours, setHours] = useState<Hours>((vendor.hours as Hours) ?? {});
   const [lat, setLat] = useState("");
   const [lng, setLng] = useState("");
+  const [business, setBusiness] = useState<BusinessFields>(businessFieldsFrom(vendor));
   const [photoUrls, setPhotoUrls] = useState<string[]>(vendor.photo_urls ?? []);
+  const [logoUrl, setLogoUrl] = useState<string | null>(vendor.logo_url);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -40,7 +48,9 @@ export function VendorProfileEditor({ vendor }: { vendor: Vendor }) {
           hours,
           lat: lat ? Number(lat) : undefined,
           lng: lng ? Number(lng) : undefined,
+          ...businessFieldsPayload(business),
           photo_urls: photoUrls,
+          logo_url: logoUrl ?? "",
           ...extra,
         }),
       });
@@ -86,10 +96,18 @@ export function VendorProfileEditor({ vendor }: { vendor: Vendor }) {
           setLat={setLat}
           lng={lng}
           setLng={setLng}
+          business={business}
+          setBusiness={setBusiness}
         />
 
         <div className="mt-6">
-          <PhotoUploader vendorId={vendor.id} photoUrls={photoUrls} onChange={setPhotoUrls} />
+          <PhotoUploader
+            vendorId={vendor.id}
+            logoUrl={logoUrl}
+            photoUrls={photoUrls}
+            onLogoChange={setLogoUrl}
+            onPhotosChange={setPhotoUrls}
+          />
         </div>
 
         {error && <p className="mt-4 text-sm text-red-400">{error}</p>}

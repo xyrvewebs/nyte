@@ -1,5 +1,6 @@
 import { getSupabaseAdmin, getSupabaseForRequest } from "../_shared/supabaseAdmin.ts";
 import { internalCorsHeaders } from "../_shared/cors.ts";
+import { parseAssetUrls, parseBusinessFields } from "../_shared/vendorProfile.ts";
 
 const VENDOR_CATEGORIES = ["nightlife", "restaurant", "hotel", "beauty", "transportation", "events"];
 const TIERS = ["silver", "gold", "platinum", "diamond"];
@@ -14,9 +15,14 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { name, category, tier_eligibility, hours, lat, lng, photo_urls, resubmit, payout_schedule } =
-      await req.json();
+    const body = await req.json();
+    const { name, category, tier_eligibility, hours, lat, lng, resubmit, payout_schedule } =
+      body;
 
+    const business = parseBusinessFields(body);
+    if ("error" in business) {
+      return jsonError(business.error, 400);
+    }
     if (category !== undefined && !VENDOR_CATEGORIES.includes(category)) {
       return jsonError("Invalid category", 400);
     }
@@ -43,14 +49,23 @@ Deno.serve(async (req) => {
     const admin = getSupabaseAdmin();
     const { data: vendor, error: vendorErr } = await admin
       .from("vendors")
-      .select("id, kyb_status")
+      .select("id, kyb_status, photo_urls, logo_url")
       .eq("owner_id", user.id)
       .single();
     if (vendorErr || !vendor) {
       return jsonError("No vendor profile found", 404);
     }
 
-    const updates: Record<string, unknown> = {};
+    const assets = parseAssetUrls(body, {
+      supabaseUrl: Deno.env.get("PUBLIC_SUPABASE_URL") ?? Deno.env.get("SUPABASE_URL")!,
+      vendorId: vendor.id,
+      current: { photo_urls: vendor.photo_urls ?? [], logo_url: vendor.logo_url },
+    });
+    if ("error" in assets) {
+      return jsonError(assets.error, 400);
+    }
+
+    const updates: Record<string, unknown> = { ...business.fields, ...assets.fields };
     if (name !== undefined) updates.name = name;
     if (category !== undefined) updates.category = category;
     if (tier_eligibility !== undefined) updates.tier_eligibility = tier_eligibility;
@@ -58,7 +73,6 @@ Deno.serve(async (req) => {
     if (typeof lat === "number" && typeof lng === "number") {
       updates.location = `POINT(${lng} ${lat})`;
     }
-    if (photo_urls !== undefined) updates.photo_urls = photo_urls;
     if (payout_schedule !== undefined) updates.payout_schedule = payout_schedule;
     if (resubmit === true && vendor.kyb_status === "rejected") {
       updates.kyb_status = "pending";

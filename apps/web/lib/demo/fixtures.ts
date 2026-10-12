@@ -4,7 +4,7 @@
 // any other code changing. Nothing here is fetched or persisted — it's the
 // same hardcoded object on every request.
 
-import type { Json } from "@nyte/shared";
+import type { Database, Json } from "@nyte/shared";
 
 type Tier = "silver" | "gold" | "platinum" | "diamond";
 
@@ -296,13 +296,20 @@ export const DEMO_BOOKINGS = [
 ];
 
 // ---- Shop -----------------------------------------------------------------
+// Hero (16:9) + gallery, same shape vendors.photo_urls stores them in.
+const DEMO_AERIE_PHOTOS = [
+  "https://picsum.photos/seed/aerie-hero/1920/1080",
+  "https://picsum.photos/seed/aerie-bar/1280/853",
+  "https://picsum.photos/seed/aerie-view/1280/853",
+];
+
 export const DEMO_PUBLIC_VENDORS = [
   {
     id: "demo-venue-aerie",
     name: "The Aerie Rooftop",
     category: "nightlife",
     hours: null,
-    photo_urls: [] as string[],
+    photo_urls: DEMO_AERIE_PHOTOS,
     tier_eligibility: ["gold", "platinum", "diamond"] as Tier[],
     created_at: "2025-09-01T00:00:00.000Z",
   },
@@ -514,9 +521,17 @@ export const DEMO_VENDOR_ROW = {
   payout_method: "bank_transfer",
   stripe_account_id: "acct_demo_fixture",
   currency: "usd",
-  photo_urls: [] as string[],
+  photo_urls: DEMO_AERIE_PHOTOS,
   payout_schedule: "weekly" as const,
   suspended_at: null,
+  legal_name: "Aerie Hospitality LLC" as string | null,
+  website_url: "https://example.com/aerie" as string | null,
+  support_phone: "+12125550142" as string | null,
+  addresses: ["230 Fifth Ave, Rooftop, New York, NY 10001"],
+  bio: "A glass-walled rooftop lounge above Fifth Avenue — craft cocktails, live DJs, and skyline views until 2am." as
+    | string
+    | null,
+  logo_url: null as string | null,
   created_at: "2025-09-01T00:00:00.000Z",
 };
 
@@ -607,6 +622,80 @@ export const DEMO_VENDOR_OFFERS = [
     active_window: null,
     created_at: "2026-07-01T00:00:00.000Z",
   },
+];
+
+export const DEMO_DEALS: Database["public"]["Tables"]["deals"]["Row"][] = [
+  {
+    id: "demo-deal-1",
+    vendor_id: DEMO_VENDOR_ID,
+    headline: "Skyline Sunset Hour: 2 signature cocktails + small plate",
+    whats_included: ["Two signature cocktails", "Chef's small plate to share", "Reserved rail seating"],
+    original_price: 78,
+    promo_price: 45,
+    inventory_cap: 200,
+    max_per_user: 2,
+    expires_at: "2027-03-31T23:59:59.000Z",
+    blackout_dates: ["2026-12-31"],
+    min_age: 21,
+    booking_requirements: "Reserve 24 hours ahead. Valid Sun–Thu, 5–8pm.",
+    location_restrictions: null,
+    active: true,
+    created_at: "2026-09-15T00:00:00.000Z",
+  },
+  {
+    id: "demo-deal-2",
+    vendor_id: DEMO_VENDOR_ID,
+    headline: "Rooftop booth for 4 with bottle of champagne",
+    whats_included: ["Reserved booth for up to 4 guests", "Bottle of house champagne"],
+    original_price: 400,
+    promo_price: 299,
+    inventory_cap: null,
+    max_per_user: 1,
+    expires_at: "2027-06-30T23:59:59.000Z",
+    blackout_dates: [],
+    min_age: 21,
+    booking_requirements: null,
+    location_restrictions: null,
+    active: false,
+    created_at: "2026-09-20T00:00:00.000Z",
+  },
+];
+
+// Member-side claims, shaped like app.list_my_deal_claims() rows.
+export const DEMO_DEAL_CLAIMS: Database["app"]["Functions"]["list_my_deal_claims"]["Returns"] = [
+  {
+    id: "demo-claim-1",
+    code: "deal_0123456789abcdef0123456789abcdef",
+    status: "claimed",
+    claimed_at: "2026-10-05T19:00:00.000Z",
+    redeemed_at: null,
+    headline: DEMO_DEALS[0].headline,
+    promo_price: DEMO_DEALS[0].promo_price,
+    original_price: DEMO_DEALS[0].original_price,
+    expires_at: DEMO_DEALS[0].expires_at,
+    blackout_dates: DEMO_DEALS[0].blackout_dates,
+    vendor_name: "The Aerie Rooftop",
+  },
+  {
+    id: "demo-claim-2",
+    code: "deal_fedcba9876543210fedcba9876543210",
+    status: "redeemed",
+    claimed_at: "2026-09-20T19:00:00.000Z",
+    redeemed_at: "2026-09-26T21:30:00.000Z",
+    headline: DEMO_DEALS[0].headline,
+    promo_price: DEMO_DEALS[0].promo_price,
+    original_price: DEMO_DEALS[0].original_price,
+    expires_at: DEMO_DEALS[0].expires_at,
+    blackout_dates: DEMO_DEALS[0].blackout_dates,
+    vendor_name: "The Aerie Rooftop",
+  },
+];
+
+// Vendor-side claim tallies per deal (deal_id, status rows).
+export const DEMO_DEAL_CLAIM_ROWS = [
+  ...Array.from({ length: 38 }, () => ({ deal_id: "demo-deal-1", status: "claimed" as const })),
+  ...Array.from({ length: 21 }, () => ({ deal_id: "demo-deal-1", status: "redeemed" as const })),
+  ...Array.from({ length: 4 }, () => ({ deal_id: "demo-deal-2", status: "redeemed" as const })),
 ];
 
 export const DEMO_STORE_ITEMS = [
@@ -796,6 +885,12 @@ export const DEMO_PENDING_VENDORS = [
     photo_urls: [] as string[],
     payout_schedule: "manual" as const,
     suspended_at: null,
+    legal_name: null as string | null,
+    website_url: null as string | null,
+    support_phone: null as string | null,
+    addresses: [] as string[],
+    bio: null as string | null,
+    logo_url: null as string | null,
     created_at: "2026-08-25T00:00:00.000Z",
   },
   {
@@ -813,6 +908,12 @@ export const DEMO_PENDING_VENDORS = [
     photo_urls: [] as string[],
     payout_schedule: "manual" as const,
     suspended_at: null,
+    legal_name: null as string | null,
+    website_url: null as string | null,
+    support_phone: null as string | null,
+    addresses: [] as string[],
+    bio: null as string | null,
+    logo_url: null as string | null,
     created_at: "2026-08-27T00:00:00.000Z",
   },
   {
@@ -830,6 +931,12 @@ export const DEMO_PENDING_VENDORS = [
     photo_urls: [] as string[],
     payout_schedule: "manual" as const,
     suspended_at: null,
+    legal_name: null as string | null,
+    website_url: null as string | null,
+    support_phone: null as string | null,
+    addresses: [] as string[],
+    bio: null as string | null,
+    logo_url: null as string | null,
     created_at: "2026-08-29T00:00:00.000Z",
   },
 ];
@@ -851,6 +958,12 @@ export const DEMO_ACTIVE_VENDORS = [
     photo_urls: [] as string[],
     payout_schedule: "weekly" as const,
     suspended_at: null,
+    legal_name: null as string | null,
+    website_url: null as string | null,
+    support_phone: null as string | null,
+    addresses: [] as string[],
+    bio: null as string | null,
+    logo_url: null as string | null,
     created_at: "2025-10-01T00:00:00.000Z",
   },
   {
@@ -868,6 +981,12 @@ export const DEMO_ACTIVE_VENDORS = [
     photo_urls: [] as string[],
     payout_schedule: "weekly" as const,
     suspended_at: null,
+    legal_name: null as string | null,
+    website_url: null as string | null,
+    support_phone: null as string | null,
+    addresses: [] as string[],
+    bio: null as string | null,
+    logo_url: null as string | null,
     created_at: "2025-11-01T00:00:00.000Z",
   },
   {
@@ -885,6 +1004,12 @@ export const DEMO_ACTIVE_VENDORS = [
     photo_urls: [] as string[],
     payout_schedule: "daily" as const,
     suspended_at: null,
+    legal_name: null as string | null,
+    website_url: null as string | null,
+    support_phone: null as string | null,
+    addresses: [] as string[],
+    bio: null as string | null,
+    logo_url: null as string | null,
     created_at: "2025-12-01T00:00:00.000Z",
   },
 ];

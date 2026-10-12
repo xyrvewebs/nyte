@@ -6,7 +6,13 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { AddToCartButton } from "./add-to-cart-button";
 import { FloatingCartBar } from "./floating-cart-bar";
-import { DEMO_PUBLIC_VENDORS, DEMO_STORE_ITEMS, DEMO_CART_ROWS } from "@/lib/demo/fixtures";
+import { DealCard, type MemberDeal } from "./deal-card";
+import {
+  DEMO_PUBLIC_VENDORS,
+  DEMO_STORE_ITEMS,
+  DEMO_CART_ROWS,
+  DEMO_DEALS,
+} from "@/lib/demo/fixtures";
 
 type StoreItem = {
   id: string;
@@ -44,7 +50,11 @@ export default async function StorePage({ params }: { params: { vendorId: string
       store_items: { vendor_id: row.store_items.vendor_id },
     }));
 
-    return renderStorePage(vendor, items, cartItems, params.vendorId, true);
+    const deals = DEMO_DEALS.filter(
+      (d) => d.vendor_id === params.vendorId && d.active && new Date(d.expires_at) > new Date()
+    );
+
+    return renderStorePage(vendor, items, deals, cartItems, params.vendorId, true);
   }
 
   const supabase = await createClient();
@@ -70,13 +80,24 @@ export default async function StorePage({ params }: { params: { vendorId: string
       .then(() => {}, () => {});
   }
 
-  const [{ data: itemRows }, { data: cartRows }] = await Promise.all([
+  // RLS (deals_select, 0066) already limits members to live deals from
+  // vendors their tier can access; the filters here just avoid relying on it.
+  const [{ data: itemRows }, { data: dealRows }, { data: cartRows }] = await Promise.all([
     supabase
       .from("store_items")
       .select("id, name, description, price")
       .eq("vendor_id", params.vendorId)
       .eq("active", true)
       .order("price", { ascending: true }),
+    supabase
+      .from("deals")
+      .select(
+        "id, headline, whats_included, original_price, promo_price, expires_at, blackout_dates, min_age, booking_requirements, location_restrictions"
+      )
+      .eq("vendor_id", params.vendorId)
+      .eq("active", true)
+      .gt("expires_at", new Date().toISOString())
+      .order("created_at", { ascending: false }),
     user
       ? supabase
           .from("cart_items")
@@ -88,12 +109,21 @@ export default async function StorePage({ params }: { params: { vendorId: string
   const items = (itemRows ?? []) as StoreItem[];
   const cartItems = (cartRows ?? []) as unknown as CartItemRow[];
 
-  return renderStorePage(vendor, items, cartItems, params.vendorId);
+  const deals = (dealRows ?? []) as MemberDeal[];
+
+  return renderStorePage(vendor, items, deals, cartItems, params.vendorId);
 }
 
 function renderStorePage(
-  vendor: { id: string; name: string; category: string | null; photo_urls: string[] },
+  vendor: {
+    id: string;
+    name: string;
+    category: string | null;
+    photo_urls: string[];
+    logo_url?: string | null;
+  },
   items: StoreItem[],
+  deals: MemberDeal[],
   cartItems: CartItemRow[],
   vendorId: string,
   isDemoMode = false
@@ -149,16 +179,58 @@ function renderStorePage(
             </Link>
 
             {/* Vendor name + category */}
-            <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6">
-              <Badge variant="neutral" className="capitalize">
-                {vendor.category}
-              </Badge>
-              <h1 className="mt-2 font-display text-3xl leading-tight text-nyte-offwhite sm:text-4xl">
-                {vendor.name}
-              </h1>
+            <div className="absolute inset-x-0 bottom-0 flex items-end gap-4 p-5 sm:p-6">
+              {vendor.logo_url && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={vendor.logo_url}
+                  alt=""
+                  aria-hidden="true"
+                  className="h-14 w-14 flex-shrink-0 object-contain drop-shadow-lg sm:h-16 sm:w-16"
+                />
+              )}
+              <div className="min-w-0">
+                <Badge variant="neutral" className="capitalize">
+                  {vendor.category}
+                </Badge>
+                <h1 className="mt-2 font-display text-3xl leading-tight text-nyte-offwhite sm:text-4xl">
+                  {vendor.name}
+                </h1>
+              </div>
             </div>
           </div>
         </div>
+
+        {/* ── Gallery (photo_urls[1..]) ─────────────────────────────────── */}
+        {vendor.photo_urls.length > 1 && (
+          <div className="flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pt-4 sm:scroll-px-0 sm:px-0">
+            {vendor.photo_urls.slice(1).map((url, i) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                key={url}
+                src={url}
+                alt={`${vendor.name} photo ${i + 1}`}
+                loading="lazy"
+                className="aspect-[3/2] w-[70%] flex-shrink-0 snap-start rounded-card object-cover sm:w-[calc(50%-6px)]"
+              />
+            ))}
+          </div>
+        )}
+
+        {/* ── Deals ─────────────────────────────────────────────────────── */}
+        {deals.length > 0 && (
+          <div className="px-4 pt-8 sm:px-0">
+            <div className="mb-4 flex items-center gap-4">
+              <h2 className="font-display text-xl text-nyte-offwhite">Deals</h2>
+              <div className="h-px flex-1 bg-gradient-to-r from-nyte-gold/30 to-transparent" />
+            </div>
+            <div className="space-y-4">
+              {deals.map((deal) => (
+                <DealCard key={deal.id} deal={deal} />
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* ── Menu ──────────────────────────────────────────────────────── */}
         <div className="px-4 pt-8 sm:px-0">
