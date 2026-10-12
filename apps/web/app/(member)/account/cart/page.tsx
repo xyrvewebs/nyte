@@ -7,10 +7,11 @@ import { CartCanceledBanner } from "./cart-canceled-banner";
 import { DEMO_CART_ROWS, DEMO_CART_VENDOR } from "@/lib/demo/fixtures";
 
 export default async function CartPage({
-  searchParams,
+  searchParams: searchParamsPromise,
 }: {
-  searchParams: { checkout?: string };
+  searchParams: Promise<{ checkout?: string }>;
 }) {
+  const searchParams = await searchParamsPromise;
   const isDemo = (await getDemoRole()) === "member";
   const user = await getSessionUser();
   const supabase = await createClient();

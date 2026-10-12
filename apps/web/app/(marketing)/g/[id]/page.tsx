@@ -10,7 +10,8 @@ import { GiftProgress } from "./gift-progress";
 import { ContributeForm } from "./contribute-form";
 import { ClaimPanel } from "./claim-panel";
 
-export default async function GiftPage({ params }: { params: { id: string } }) {
+export default async function GiftPage({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   // Public page, but still demo-aware: the member dashboard links straight
   // here for every gift it lists, so without this every one of those links
   // would 404 while the backend is disconnected.
