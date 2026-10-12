@@ -16,11 +16,10 @@ import {
 } from "@/components/watermelon/table";
 
 export default async function AdminRefundsPage({
-  searchParams: searchParamsPromise,
+  searchParams,
 }: {
-  searchParams: Promise<{ gift_id?: string }>;
+  searchParams: { gift_id?: string };
 }) {
-  const searchParams = await searchParamsPromise;
   const isDemo = (await getDemoRole()) === "admin";
   const giftId = searchParams.gift_id;
   const supabase = await createClient();

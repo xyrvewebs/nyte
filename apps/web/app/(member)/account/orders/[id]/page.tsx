@@ -6,13 +6,12 @@ import { OrderStatusTracker } from "./order-status-tracker";
 import { demoOrderById, demoOrderItemsFor } from "@/lib/demo/fixtures";
 
 export default async function OrderDetailPage({
-  params: paramsPromise,
-  searchParams: searchParamsPromise,
+  params,
+  searchParams,
 }: {
-  params: Promise<{ id: string }>;
-  searchParams: Promise<{ checkout?: string }>;
+  params: { id: string };
+  searchParams: { checkout?: string };
 }) {
-  const [params, searchParams] = await Promise.all([paramsPromise, searchParamsPromise]);
   const isDemo = (await getDemoRole()) === "member";
 
   const [order, items] = isDemo

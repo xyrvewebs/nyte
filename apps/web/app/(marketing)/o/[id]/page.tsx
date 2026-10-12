@@ -8,13 +8,12 @@ import { Card } from "@/components/ui/card";
 import { OrderConfirmedBanner } from "./order-confirmed-banner";
 
 export default async function PublicOrderPage({
-  params: paramsPromise,
-  searchParams: searchParamsPromise,
+  params,
+  searchParams,
 }: {
-  params: Promise<{ id: string }>;
-  searchParams: Promise<{ checkout?: string }>;
+  params: { id: string };
+  searchParams: { checkout?: string };
 }) {
-  const [params, searchParams] = await Promise.all([paramsPromise, searchParamsPromise]);
   const isDemo = (await getDemoRole()) !== null;
 
   const order = isDemo
